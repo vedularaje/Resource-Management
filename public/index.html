@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261130_v3">
+  <link rel="stylesheet" href="/styles.css?v=20261130_v4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -55,7 +55,7 @@
             </label>
             <div class="login-input-wrap">
               <i class="fas fa-lock"></i>
-              <input type="password" id="loginPassword" placeholder="Enter portal password" value="password123" required autocomplete="current-password">
+              <input type="password" id="loginPassword" placeholder="Enter portal password" required autocomplete="current-password">
               <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility()" title="Show/Hide Password">
                 <i class="fas fa-eye" id="togglePwdIcon"></i>
               </button>
@@ -168,7 +168,6 @@
         </button>
         <div class="page-header-info">
           <h1 class="page-title" id="pageTitle">Active Engineering Dashboard</h1>
-          <p class="page-subtitle" id="pageSubtitle">Real-time resource mix, utilization analytics & capacity forecasting</p>
         </div>
       </div>
 
@@ -179,27 +178,11 @@
           <kbd class="search-kbd">/</kbd>
         </div>
 
-        <!-- Role-Based Team Persona Switcher -->
-        <div class="role-selector-wrap" id="roleSelectorWrap">
-          <label for="userRoleSelect" class="role-selector-label"><i class="fas fa-shield-halved"></i> Team Access:</label>
-          <div class="role-select-box">
-            <select id="userRoleSelect" class="role-select" onchange="switchUserRole(this.value)" title="Switch Active Team Persona">
-              <option value="Delivery" selected>Delivery</option>
-              <option value="HR">HR</option>
-              <option value="Operations">Operations</option>
-              <option value="IT Help Desk">IT Help Desk</option>
-              <option value="Finance">Finance</option>
-              <option value="Admin">Admin (Full)</option>
-            </select>
-          </div>
-          <span class="badge badge-role badge-role-delivery" id="topbarRoleBadge">Delivery</span>
-        </div>
-
-        <!-- Audit Trail Launcher -->
-        <button class="btn btn-outline btn-audit" id="btnOpenAuditTrail" onclick="openAuditTrailModal()" title="View System Audit Trail &amp; Governance Log">
+        <!-- Audit Trail Launcher (Super Admin Only) -->
+        <button class="btn btn-outline btn-audit" id="btnOpenAuditTrail" onclick="openAuditTrailModal()" title="View System Audit Trail &amp; Governance Log" style="display: none;">
           <i class="fas fa-history"></i>
           <span>Audit Trail</span>
-          <span class="badge badge-audit-count" id="auditTrailBadgeCount">12</span>
+          <span class="badge badge-audit-count" id="auditTrailBadgeCount">0</span>
         </button>
 
         <button class="btn btn-primary" id="btnAddEmployeeTop" onclick="openAddEmployeeModal()">
@@ -358,16 +341,6 @@
                 <div class="chip-group">
                   <span class="chip-group-label" id="lblChipsGeo">GEOGRAPHY (51)</span>
                   <div class="chip-row" id="chipsGeography"></div>
-                </div>
-
-                <div class="chip-group">
-                  <span class="chip-group-label" id="lblChipsPrac">PRACTICES (50)</span>
-                  <div class="chip-row" id="chipsPractices"></div>
-                </div>
-
-                <div class="chip-group">
-                  <span class="chip-group-label" id="lblChipsAlloc">ALLOCATION (50)</span>
-                  <div class="chip-row" id="chipsAllocation"></div>
                 </div>
 
                 <div class="chip-group">
@@ -1775,6 +1748,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261130_v3"></script>
+  <script src="/app.js?v=20261130_v4"></script>
 </body>
 </html>

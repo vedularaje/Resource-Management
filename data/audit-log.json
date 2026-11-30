@@ -1,5 +1,65 @@
 [
   {
+    "id": "AUDIT-20261130161048-012",
+    "timestamp": "2026-11-30T16:10:48.829Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Authentication",
+    "entityId": "USR-001",
+    "entityName": "Rajesh Vedula",
+    "action": "LOGIN",
+    "changes": [],
+    "summary": "Rajesh Vedula signed in successfully with Delivery persona"
+  },
+  {
+    "id": "AUDIT-20261130154534-011",
+    "timestamp": "2026-11-30T15:45:34.495Z",
+    "user": "Ruby Diana",
+    "role": "HR",
+    "entityType": "Authentication",
+    "entityId": "SESSION-LOGOUT",
+    "entityName": "Ruby Diana",
+    "action": "LOGOUT",
+    "changes": [],
+    "summary": "Ruby Diana (HR) signed out of application portal"
+  },
+  {
+    "id": "AUDIT-20261130153450-010",
+    "timestamp": "2026-11-30T15:34:50.658Z",
+    "user": "Ruby Diana",
+    "role": "HR",
+    "entityType": "Authentication",
+    "entityId": "USR-002",
+    "entityName": "Ruby Diana",
+    "action": "LOGIN",
+    "changes": [],
+    "summary": "Ruby Diana signed in successfully with HR persona"
+  },
+  {
+    "id": "AUDIT-20261130153443-009",
+    "timestamp": "2026-11-30T15:34:43.618Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Authentication",
+    "entityId": "SESSION-LOGOUT",
+    "entityName": "Rajesh Vedula",
+    "action": "LOGOUT",
+    "changes": [],
+    "summary": "Rajesh Vedula (Delivery) signed out of application portal"
+  },
+  {
+    "id": "AUDIT-20261130153234-008",
+    "timestamp": "2026-11-30T15:32:34.318Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Authentication",
+    "entityId": "USR-001",
+    "entityName": "Rajesh Vedula",
+    "action": "LOGIN",
+    "changes": [],
+    "summary": "Rajesh Vedula signed in successfully with Delivery persona"
+  },
+  {
     "id": "AUDIT-20261130140507-007",
     "timestamp": "2026-11-30T14:05:07.138Z",
     "user": "Priya Sharma",

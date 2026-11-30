@@ -125,19 +125,18 @@ function switchPage(pageId) {
 
   // Update Page Header Info
   const titleMap = {
-    dashboard: { title: 'Active Engineering Dashboard', sub: 'Real-time resource mix, utilization analytics & 2026 capacity forecasting' },
-    employees: { title: 'Active Engineering Directory', sub: 'Profiles, project assignments, reporting hierarchy & skills' },
-    resources: { title: '16-Month Utilization Matrix', sub: 'Month-by-month resource assignment codes from Aug-25 to Nov-26' },
-    hiring: { title: 'Hiring & Recruitment Pipeline', sub: 'Candidate funnel progression, interview velocity, and open requisition tracking' },
-    projects: { title: 'Projects Repository', sub: 'Active & closed client engagements and strategic platforms with calculated timelines' },
-    certifications: { title: 'Salesforce Certifications Hub', sub: 'Accredited Salesforce credentials categorized by architectural tracks' }
+    dashboard: 'Active Engineering Dashboard',
+    employees: 'Active Engineering Directory',
+    resources: '16-Month Utilization Matrix',
+    hiring: 'Hiring & Recruitment Pipeline',
+    projects: 'Projects Repository',
+    certifications: 'Salesforce Certifications Hub'
   };
 
-  const headerInfo = titleMap[pageId] || titleMap.dashboard;
   const pageTitle = document.getElementById('pageTitle');
+  if (pageTitle) pageTitle.textContent = titleMap[pageId] || titleMap.dashboard;
   const pageSubtitle = document.getElementById('pageSubtitle');
-  if (pageTitle) pageTitle.textContent = headerInfo.title;
-  if (pageSubtitle) pageSubtitle.textContent = headerInfo.sub;
+  if (pageSubtitle) pageSubtitle.remove();
 
   // Specific page renderers
   if (pageId === 'employees') renderDirectory();
@@ -361,8 +360,6 @@ function renderMetricChips(stats) {
   };
 
   setEl('lblChipsGeo', `GEOGRAPHY (${stats.totalActiveEngineers})`);
-  setEl('lblChipsPrac', `PRACTICES (${stats.deliveryCount})`);
-  setEl('lblChipsAlloc', `ALLOCATION (${stats.deliveryCount})`);
   setEl('lblChipsCert', `CERT TRACKS (${stats.totalCertifications})`);
 
   // 1. Geography Chips (Includes Leadership to match GEOGRAPHY Pie Chart & Headcount)
@@ -383,31 +380,7 @@ function renderMetricChips(stats) {
     }).join('');
   }
 
-  // 2. Practices Chips (Delivery Pool, excludes Leadership)
-  const pracEl = document.getElementById('chipsPractices');
-  if (pracEl) {
-    const pracs = stats.practiceBreakdown || {};
-    const items = ['Dev', 'QA', 'BA', 'DevOps'];
-    pracEl.innerHTML = items.map(p => {
-      const count = pracs[p] || 0;
-      const isActive = state.currentDrill.practice === p;
-      return `<button type="button" class="metric-chip ${isActive ? 'active' : ''}" onclick="drillByPractice('${p}')" title="Filter by ${p}">${p} <strong>${count}</strong></button>`;
-    }).join('');
-  }
-
-  // 3. Allocation Chips (Delivery Pool, excludes Leadership)
-  const allocEl = document.getElementById('chipsAllocation');
-  if (allocEl) {
-    const bills = stats.billingBreakdown || {};
-    const statuses = ['Billed', 'Bench', 'Mapped'];
-    allocEl.innerHTML = statuses.map(s => {
-      const count = bills[s] || 0;
-      const isActive = state.currentDrill.billingStatus === s;
-      return `<button type="button" class="metric-chip ${isActive ? 'active' : ''}" onclick="drillByBilling('${s}')" title="Filter by ${s}">${s} <strong>${count}</strong></button>`;
-    }).join('');
-  }
-
-  // 4. Certification Track Chips (Clicking opens Certifications Hub filtered to track)
+  // 2. Certification Track Chips (Clicking opens Certifications Hub filtered to track)
   const certEl = document.getElementById('chipsCertTracks');
   if (certEl) {
     const tracks = stats.certTrackCounts || {};
@@ -3260,6 +3233,7 @@ async function initAuthCheck() {
       state.currentRole = user.role || 'Delivery';
       document.body.classList.remove('not-authenticated');
       updateSidebarUserProfile(user);
+      updateRoleUI(state.currentRole);
       return true;
     } catch (e) {
       // Invalid session, proceed to login
@@ -3296,7 +3270,7 @@ async function renderLoginPersonas() {
   };
 
   grid.innerHTML = personas.map(p => `
-    <div class="persona-tile" onclick="loginWithPersona('${escapeHTML(p.id)}')" title="Click to sign in as ${escapeHTML(p.name)} (${escapeHTML(p.role)})">
+    <div class="persona-tile" data-persona-id="${escapeHTML(p.id)}" onclick="selectPersonaForLogin('${escapeHTML(p.id)}', '${escapeHTML(p.email)}')" title="Click to select ${escapeHTML(p.name)} (${escapeHTML(p.role)} Lead)">
       <div class="persona-tile-avatar ${roleAvatarMap[p.role] || 'avatar-delivery'}">
         ${escapeHTML(p.avatar || p.name.slice(0, 2).toUpperCase())}
       </div>
@@ -3306,6 +3280,31 @@ async function renderLoginPersonas() {
       </div>
     </div>
   `).join('');
+}
+
+function selectPersonaForLogin(personaId, email) {
+  const emailInput = document.getElementById('loginEmail');
+  if (emailInput) {
+    emailInput.value = email;
+  }
+  const pwdInput = document.getElementById('loginPassword');
+  if (pwdInput) {
+    pwdInput.value = '';
+    pwdInput.placeholder = 'Enter password to continue';
+    pwdInput.focus();
+  }
+  const errorAlert = document.getElementById('loginErrorAlert');
+  if (errorAlert) errorAlert.style.display = 'none';
+
+  // Highlight selected persona tile
+  const allTiles = document.querySelectorAll('.persona-tile');
+  allTiles.forEach(tile => {
+    if (tile.getAttribute('data-persona-id') === personaId) {
+      tile.classList.add('selected');
+    } else {
+      tile.classList.remove('selected');
+    }
+  });
 }
 
 async function handleLoginSubmit(event) {
@@ -3528,6 +3527,12 @@ function updateRoleUI(role) {
       'Admin': 'badge-role-admin'
     };
     badge.classList.add(roleSlugMap[role] || 'badge-role-delivery');
+  }
+
+  // Restrict Audit Trail button to Super Admin only
+  const btnAudit = document.getElementById('btnOpenAuditTrail');
+  if (btnAudit) {
+    btnAudit.style.display = (role === 'Admin') ? 'inline-flex' : 'none';
   }
 
   // Check top Add Employee button visibility / hint
@@ -4112,6 +4117,10 @@ async function saveHiringTableChanges() {
    ========================================================================== */
 
 function openAuditTrailModal() {
+  if (state.currentRole !== 'Admin') {
+    showToast('Audit Trail is restricted to Super Admin only.', 'warning');
+    return;
+  }
   const modal = document.getElementById('auditTrailModal');
   if (!modal) return;
   modal.classList.add('active');
@@ -4124,6 +4133,11 @@ function closeAuditTrailModal() {
 }
 
 async function updateAuditBadgeCount() {
+  if (state.currentRole !== 'Admin') {
+    const btnAudit = document.getElementById('btnOpenAuditTrail');
+    if (btnAudit) btnAudit.style.display = 'none';
+    return;
+  }
   try {
     const res = await fetch('/api/audit-logs');
     if (res.ok) {

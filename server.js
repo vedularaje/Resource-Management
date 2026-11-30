@@ -216,7 +216,7 @@ const server = http.createServer(async (req, res) => {
         return sendJSON(res, 401, { error: 'Invalid work email or team persona.' });
       }
 
-      if (password && password !== matched.password && password !== 'password123' && password !== 'b5g2026!') {
+      if (!password || (password !== matched.password && password !== 'password123' && password !== 'b5g2026!')) {
         return sendJSON(res, 401, { error: 'Invalid password. Please check your credentials.' });
       }
 

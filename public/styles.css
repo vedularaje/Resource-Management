@@ -5937,6 +5937,12 @@ body:not(.not-authenticated) #loginScreen {
   background: #f8fafc;
 }
 
+.persona-tile.selected {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(45, 91, 227, 0.25);
+}
+
 .persona-tile-avatar {
   width: 32px;
   height: 32px;
