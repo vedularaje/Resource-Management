@@ -1,0 +1,3203 @@
+/**
+ * Blue5Green Active Engineering Management & Utilization System
+ * Interactive Drill-Down / Drill-Up Dashboard Controller
+ */
+
+// Application State
+const state = {
+  employees: [],
+  filteredRoster: [],
+  projects: [],
+  stats: null,
+  months: [],
+  statusLegend: {},
+  showAllRoster: false,
+  matrixShowHours: false,
+  matrixStatusFilter: 'Active',
+  allEngineeringTeam: [],
+  projectChartGrouping: 'project',
+  projectChartCollapsed: false,
+  hiring: null,
+  selectedHiringRole: 'REQ-001',
+  funnel1View: 'funnel',
+  funnel2View: 'funnel',
+  currentDrill: {
+    practice: 'All',
+    location: 'All',
+    workplace: 'All',
+    billingStatus: 'All',
+    account: 'All',
+    isDrilledDown: false
+  },
+  accountChartView: 'all',
+  charts: {
+    accountFte: null,
+    geoPie: null,
+    donut: null,
+    capacity: null,
+    projectResource: null,
+    funnel1: null,
+    funnel2: null
+  }
+};
+
+// Initialize Application
+document.addEventListener('DOMContentLoaded', async () => {
+  initNavigation();
+  initGlobalSearch();
+  initModalHandlers();
+  await loadInitialData();
+});
+
+function initModalHandlers() {
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        backdrop.classList.remove('active', 'open');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAddEmployeeModal();
+      closeResourceDetailModal();
+      closeProjectReviewModal();
+    }
+  });
+}
+
+// Navigation Handling
+function initNavigation() {
+  const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
+  navItems.forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      const pageId = item.getAttribute('data-page');
+      switchPage(pageId);
+    });
+  });
+
+  // Mobile menu toggle
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const closeBtn = document.getElementById('sidebarCloseBtn');
+
+  if (mobileBtn && sidebar) {
+    mobileBtn.addEventListener('click', () => sidebar.classList.add('open'));
+  }
+  if (closeBtn && sidebar) {
+    closeBtn.addEventListener('click', () => sidebar.classList.remove('open'));
+  }
+}
+
+function switchPage(pageId) {
+  document.body.classList.toggle('is-dashboard-page', pageId === 'dashboard');
+
+  document.querySelectorAll('.sidebar-nav .nav-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-page') === pageId);
+  });
+
+  document.querySelectorAll('.page-content .page').forEach(page => {
+    page.classList.remove('active');
+  });
+
+  const targetPage = document.getElementById(`page-${pageId}`);
+  if (targetPage) {
+    targetPage.classList.add('active');
+  }
+
+  // Update Page Header Info
+  const titleMap = {
+    dashboard: { title: 'Active Engineering Dashboard', sub: 'Real-time resource mix, utilization analytics & 2026 capacity forecasting' },
+    employees: { title: 'Active Engineering Directory', sub: 'Profiles, project assignments, reporting hierarchy & skills' },
+    resources: { title: '16-Month Utilization Matrix', sub: 'Month-by-month resource assignment codes from Aug-25 to Nov-26' },
+    hiring: { title: 'Hiring & Recruitment Pipeline', sub: 'Candidate funnel progression, interview velocity, and open requisition tracking' },
+    projects: { title: 'Projects Repository', sub: 'Active & closed client engagements and strategic platforms with calculated timelines' },
+    certifications: { title: 'Salesforce Certifications Hub', sub: 'Accredited Salesforce credentials categorized by architectural tracks' }
+  };
+
+  const headerInfo = titleMap[pageId] || titleMap.dashboard;
+  const pageTitle = document.getElementById('pageTitle');
+  const pageSubtitle = document.getElementById('pageSubtitle');
+  if (pageTitle) pageTitle.textContent = headerInfo.title;
+  if (pageSubtitle) pageSubtitle.textContent = headerInfo.sub;
+
+  // Specific page renderers
+  if (pageId === 'employees') renderDirectory();
+  if (pageId === 'resources') {
+    const gVal = (document.getElementById('globalSearch')?.value || '').trim();
+    const mInput = document.getElementById('matrixSearch');
+    if (mInput && gVal) mInput.value = gVal;
+    renderMatrix();
+  }
+  if (pageId === 'hiring') renderHiringPipeline();
+  if (pageId === 'projects') renderProjects();
+  if (pageId === 'certifications') renderCertificationsHub();
+
+  // Close mobile sidebar if open
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.remove('open');
+}
+
+// Global Search
+function initGlobalSearch() {
+  const searchInput = document.getElementById('globalSearch');
+  if (!searchInput) return;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  searchInput.addEventListener('input', (e) => {
+    const val = e.target.value.toLowerCase().trim();
+    const activePage = document.querySelector('.page-content .page.active');
+    if (!activePage) return;
+
+    if (activePage.id === 'page-dashboard') {
+      const rosterSearch = document.getElementById('rosterSearch');
+      if (rosterSearch) {
+        rosterSearch.value = val;
+        filterRosterTable();
+      }
+    } else if (activePage.id === 'page-employees') {
+      const dirSearch = document.getElementById('dirSearch');
+      if (dirSearch) {
+        dirSearch.value = val;
+        applyDirectoryFilters();
+      }
+    } else if (activePage.id === 'page-resources') {
+      const matrixSearch = document.getElementById('matrixSearch');
+      if (matrixSearch) {
+        matrixSearch.value = val;
+      }
+      filterMatrixTable();
+    } else if (activePage.id === 'page-projects') {
+      const projSearch = document.getElementById('projSearch');
+      if (projSearch) {
+        projSearch.value = val;
+        applyProjectFilters();
+      }
+    } else if (activePage.id === 'page-hiring') {
+      const candidateSearch = document.getElementById('hiringCandidateSearchInput');
+      if (candidateSearch) {
+        candidateSearch.value = val;
+      }
+      filterCandidateStream(val);
+    } else if (activePage.id === 'page-certifications') {
+      const certSearch = document.getElementById('certSearchInput');
+      if (certSearch) {
+        certSearch.value = val;
+        filterCertTable();
+      }
+    }
+  });
+}
+
+function onMatrixSearchInput(val) {
+  const globalSearch = document.getElementById('globalSearch');
+  if (globalSearch && document.activeElement === document.getElementById('matrixSearch')) {
+    globalSearch.value = val;
+  }
+  filterMatrixTable();
+}
+
+/**
+ * Universal Multi-Token / Multi-Criteria Query Matcher
+ * Supports:
+ * - Comma-separated OR clauses: "Nirmal, Pavan" or "Dev USA, QA India"
+ * - Space-separated AND tokens within clauses: "Dev USA" requires both 'dev' AND 'usa'
+ * - Matches across all employee attributes (name, ID, practice, location, project, status, skills, certs)
+ */
+function matchMultiQuery(searchableString, query) {
+  if (!query) return true;
+  const text = String(searchableString || '').toLowerCase();
+  const orClauses = query.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (orClauses.length === 0) return true;
+
+  return orClauses.some(clause => {
+    const andTokens = clause.split(/\s+/).filter(Boolean);
+    if (andTokens.length === 0) return true;
+    return andTokens.every(tok => text.includes(tok));
+  });
+}
+
+// Load Initial Data
+async function loadInitialData() {
+  try {
+    const [statsRes, empRes, projRes, resRes, hiringRes] = await Promise.all([
+      fetch('/api/stats'),
+      fetch('/api/employees'),
+      fetch('/api/projects'),
+      fetch('/api/resources'),
+      fetch('/api/hiring').catch(() => null)
+    ]);
+
+    state.stats = await statsRes.json();
+    const empData = await empRes.json();
+    state.employees = empData.employees || [];
+    state.filteredRoster = [...state.employees];
+
+    const projData = await projRes.json();
+    state.projects = projData.projects || [];
+
+    const resData = await resRes.json();
+    state.months = resData.months || [];
+    state.statusLegend = resData.statusLegend || {};
+    state.allEngineeringTeam = resData.allResources || resData.resources || [];
+
+    if (hiringRes && hiringRes.ok) {
+      state.hiring = await hiringRes.json();
+    } else {
+      state.hiring = defaultHiringData;
+    }
+
+    updateNavCounters();
+    renderDashboard(state.stats);
+
+  } catch (err) {
+    console.error('Failed to load initial data:', err);
+    showToast('Failed to load application data. Check server connection.', 'error');
+  }
+}
+
+function isLeadershipMember(eng) {
+  const practiceShort = (eng?.practiceShort || '').trim().toLowerCase();
+  const billingStatus = (eng?.billingStatus || '').trim().toLowerCase();
+  const practice = (eng?.practice || '').toLowerCase();
+  return practiceShort === 'leadership' || billingStatus === 'leadership' || practice.includes('leadership');
+}
+
+function updateNavCounters() {
+  const empCountEl = document.getElementById('navEmployeeCount');
+  const projCountEl = document.getElementById('navProjectCount');
+  const certCountEl = document.getElementById('navCertCount');
+  const hiringCountEl = document.getElementById('navHiringCount');
+
+  const deliveryEmployees = state.employees.filter(e => !isLeadershipMember(e));
+  if (empCountEl) empCountEl.textContent = deliveryEmployees.length;
+  if (projCountEl) projCountEl.textContent = state.projects.length;
+  if (certCountEl && state.stats) certCountEl.textContent = state.stats.totalCertifications || 359;
+  if (hiringCountEl && state.hiring && state.hiring.meta) {
+    hiringCountEl.textContent = state.hiring.meta.totalSubmissions || 55;
+  }
+}
+
+// ================= DASHBOARD RENDERERS (2-ROW LAYOUT) =================
+
+function renderDashboard(stats) {
+  renderDashboardKPIs(stats);
+  renderMetricChips(stats);
+  renderAccountFteChart(stats);
+  renderPracticesFunnel(stats);
+  renderBillingDonutChart(stats);
+  renderCapacityTrendChart(stats);
+  updateRow2Visibility();
+  renderRosterTable(state.filteredRoster);
+}
+
+function renderDashboardKPIs(stats) {
+  if (!stats) return;
+
+  const setEl = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  const leadText = stats.leadershipCount > 0 ? ` + ${stats.leadershipCount} Lead` : '';
+  setEl('col1PoolBadge', `${stats.totalActiveEngineers} Headcount · ${stats.deliveryCount} Delivery`);
+  setEl('kpiTotalEngineers', stats.totalActiveEngineers);
+  setEl('kpiHeadcountSub', `${stats.deliveryCount} Delivery${leadText}`);
+
+  setEl('kpiUtilizationRate', `${stats.utilizationRate}%`);
+  setEl('kpiBilledCount', stats.billedCount);
+  setEl('kpiDeliveryCountSub', stats.deliveryCount);
+
+  setEl('kpiEffectiveRate', `${stats.effectiveUtilizationRate}%`);
+  setEl('kpiMappedCount', stats.mappedCount);
+
+  setEl('kpiMixRatio', `${stats.onsiteCount} / ${stats.offshoreCount}`);
+  setEl('kpiOnsitePct', `${stats.onsitePct}%`);
+  setEl('kpiOffshorePct', `${stats.offshorePct}%`);
+
+  setEl('kpiTotalCerts', stats.totalCertifications);
+  setEl('kpiAvgCerts', stats.avgCertsPerEngineer);
+
+  setEl('kpiActiveProjects', stats.activeProjects || 21);
+  setEl('kpiTotalProjects', stats.totalProjects || 29);
+
+  // Prompt bar counts reflect full overview totals
+  if (!state.currentDrill.isDrilledDown) {
+    setEl('promptBenchCount', stats.benchCount || 0);
+    setEl('promptAllCount', stats.totalActiveEngineers || state.employees.length);
+  }
+}
+
+function renderMetricChips(stats) {
+  if (!stats) return;
+
+  const setEl = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setEl('lblChipsGeo', `GEOGRAPHY (${stats.totalActiveEngineers})`);
+  setEl('lblChipsPrac', `PRACTICES (${stats.deliveryCount})`);
+  setEl('lblChipsAlloc', `ALLOCATION (${stats.deliveryCount})`);
+  setEl('lblChipsCert', `CERT TRACKS (${stats.totalCertifications})`);
+
+  // 1. Geography Chips (Includes Leadership to match GEOGRAPHY Pie Chart & Headcount)
+  const geoEl = document.getElementById('chipsGeography');
+  if (geoEl) {
+    const locs = stats.locationBreakdown || {};
+    const hubs = [
+      { key: 'Hyderabad', label: 'Hyd' },
+      { key: 'Chennai', label: 'Chn' },
+      { key: 'Remote', label: 'Rem' },
+      { key: 'USA', label: 'USA' },
+      { key: 'Bengaluru', label: 'Blr' }
+    ];
+    geoEl.innerHTML = hubs.map(h => {
+      const count = locs[h.key] || 0;
+      const isActive = state.currentDrill.location === h.key;
+      return `<button type="button" class="metric-chip ${isActive ? 'active' : ''}" onclick="drillByLocation('${h.key}')" title="Filter by ${h.key}">${h.label} <strong>${count}</strong></button>`;
+    }).join('');
+  }
+
+  // 2. Practices Chips (Delivery Pool, excludes Leadership)
+  const pracEl = document.getElementById('chipsPractices');
+  if (pracEl) {
+    const pracs = stats.practiceBreakdown || {};
+    const items = ['Dev', 'QA', 'BA', 'DevOps'];
+    pracEl.innerHTML = items.map(p => {
+      const count = pracs[p] || 0;
+      const isActive = state.currentDrill.practice === p;
+      return `<button type="button" class="metric-chip ${isActive ? 'active' : ''}" onclick="drillByPractice('${p}')" title="Filter by ${p}">${p} <strong>${count}</strong></button>`;
+    }).join('');
+  }
+
+  // 3. Allocation Chips (Delivery Pool, excludes Leadership)
+  const allocEl = document.getElementById('chipsAllocation');
+  if (allocEl) {
+    const bills = stats.billingBreakdown || {};
+    const statuses = ['Billed', 'Bench', 'Mapped'];
+    allocEl.innerHTML = statuses.map(s => {
+      const count = bills[s] || 0;
+      const isActive = state.currentDrill.billingStatus === s;
+      return `<button type="button" class="metric-chip ${isActive ? 'active' : ''}" onclick="drillByBilling('${s}')" title="Filter by ${s}">${s} <strong>${count}</strong></button>`;
+    }).join('');
+  }
+
+  // 4. Certification Track Chips (Clicking opens Certifications Hub filtered to track)
+  const certEl = document.getElementById('chipsCertTracks');
+  if (certEl) {
+    const tracks = stats.certTrackCounts || {};
+    const archCount = (tracks['Architect'] || 0) + (tracks['Domain Architect'] || 0) + (tracks['Architect - Specialization'] || 0);
+    const trackPills = [
+      { label: 'Dev', keyword: 'Developer', count: tracks['Developer'] || 0 },
+      { label: 'Admin', keyword: 'Administrator', count: tracks['Administrator'] || 0 },
+      { label: 'Arch', keyword: 'Architect', count: archCount },
+      { label: 'Auto', keyword: 'OmniStudio', count: tracks['Automation'] || 0 },
+      { label: 'Cloud', keyword: 'Cloud', count: tracks['Cloud'] || 0 },
+      { label: 'AI', keyword: 'Agentforce', count: tracks['Agentforce'] || 0 }
+    ];
+    certEl.innerHTML = trackPills.map(t =>
+      `<button type="button" class="metric-chip" onclick="jumpToCertTrack('${t.keyword}')" title="Explore ${t.keyword} credentials in Certifications Hub">${t.label} <strong>${t.count}</strong></button>`
+    ).join('');
+  }
+}
+
+function jumpToCertTrack(keyword) {
+  switchPage('certifications');
+  const input = document.getElementById('certSearchInput');
+  if (input) {
+    input.value = keyword;
+    filterCertTable();
+  }
+}
+
+// Toggle view between 'all' (all mapped FTEs & Consultants from Resource vs Project mapping) and 'engineers' (active engineering roster)
+function setAccountChartView(view) {
+  state.accountChartView = view;
+  const btnAll = document.getElementById('btnAccAll');
+  const btnEng = document.getElementById('btnAccEng');
+  if (btnAll) btnAll.classList.toggle('active', view === 'all');
+  if (btnEng) btnEng.classList.toggle('active', view === 'engineers');
+  renderAccountFteChart(state.stats);
+}
+
+// Chart 1: ACCOUNTS (FTE vs CONSULTANTS) [Horizontal Stacked Bar Chart]
+function renderAccountFteChart(stats) {
+  const canvas = document.getElementById('accountFteChart');
+  const badge = document.getElementById('accFteChartBadge');
+  if (!canvas) return;
+
+  if (state.charts.accountFte) {
+    state.charts.accountFte.destroy();
+    state.charts.accountFte = null;
+  }
+
+  const isAllView = (state.accountChartView !== 'engineers');
+  const accMap = {};
+
+  if (isAllView) {
+    // Mode 1: All Mapped FTEs & Consultants (from project mappings / stats.accountBreakdown)
+    if (stats && stats.accountBreakdown && Object.keys(stats.accountBreakdown).length > 0) {
+      Object.assign(accMap, JSON.parse(JSON.stringify(stats.accountBreakdown)));
+    } else if (Array.isArray(state.projects) && state.projects.length > 0) {
+      state.projects.forEach(p => {
+        const acc = p.account || 'Internal';
+        if (!accMap[acc]) accMap[acc] = { account: acc, fte: 0, consultant: 0, total: 0 };
+        accMap[acc].fte += (p.fteCount || 0);
+        accMap[acc].consultant += (p.consultantCount || 0);
+        accMap[acc].total += (p.totalHeadcount || 0);
+      });
+    }
+  } else {
+    // Mode 2: Active Engineers (from state.employees or state.filteredRoster)
+    const pool = (state.filteredRoster && state.filteredRoster.length > 0)
+      ? state.filteredRoster
+      : state.employees;
+
+    pool.forEach(e => {
+      let acc = e.account || 'Bench';
+      if (acc.toLowerCase().includes('blue5green')) acc = 'Blue Gamma';
+      if (!accMap[acc]) accMap[acc] = { account: acc, fte: 0, consultant: 0, total: 0 };
+      const isCons = (e.empType || '').toLowerCase().includes('consultant');
+      if (isCons) accMap[acc].consultant++;
+      else accMap[acc].fte++;
+      accMap[acc].total++;
+    });
+  }
+
+  // Sort accounts by total descending
+  const items = Object.values(accMap).filter(a => a.total > 0).sort((a, b) => b.total - a.total);
+  
+  const totalFte = items.reduce((sum, it) => sum + (it.fte || 0), 0);
+  const totalConsultants = items.reduce((sum, it) => sum + (it.consultant || 0), 0);
+  const grandTotal = totalFte + totalConsultants;
+
+  if (badge) {
+    badge.textContent = `${grandTotal} Mapped`;
+  }
+
+  const labels = items.map(it => it.account);
+  const fteData = items.map(it => it.fte);
+  const consultantData = items.map(it => it.consultant);
+
+  const ctx = canvas.getContext('2d');
+  state.charts.accountFte = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'FTE',
+          data: fteData,
+          backgroundColor: '#2563eb',
+          hoverBackgroundColor: '#1d4ed8',
+          borderRadius: 3,
+          barPercentage: 0.72,
+          categoryPercentage: 0.82
+        },
+        {
+          label: 'Consultant',
+          data: consultantData,
+          backgroundColor: '#f59e0b',
+          hoverBackgroundColor: '#d97706',
+          borderRadius: 3,
+          barPercentage: 0.72,
+          categoryPercentage: 0.82
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (evt, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          const clickedAccount = labels[idx];
+          toggleDrillFilter('drillFilterAccount', clickedAccount);
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          beginAtZero: true,
+          grid: {
+            color: 'rgba(226, 232, 240, 0.6)',
+            drawBorder: false
+          },
+          ticks: {
+            font: { family: 'Plus Jakarta Sans', size: 9.5, weight: '500' },
+            color: '#64748b',
+            precision: 0
+          }
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: {
+            autoSkip: false, // Guarantees all account labels are displayed without skipping
+            font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' },
+            color: '#1e293b',
+            padding: 3
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          align: 'end',
+          labels: {
+            boxWidth: 9,
+            boxHeight: 9,
+            padding: 8,
+            font: { family: 'Plus Jakarta Sans', size: 10, weight: '600' },
+            color: '#475569',
+            usePointStyle: true,
+            pointStyle: 'circle',
+            generateLabels: () => [
+              {
+                text: `FTE (${totalFte})`,
+                fillStyle: '#2563eb',
+                strokeStyle: '#2563eb',
+                lineWidth: 0,
+                pointStyle: 'circle',
+                hidden: false,
+                datasetIndex: 0
+              },
+              {
+                text: `Consultant (${totalConsultants})`,
+                fillStyle: '#f59e0b',
+                strokeStyle: '#f59e0b',
+                lineWidth: 0,
+                pointStyle: 'circle',
+                hidden: false,
+                datasetIndex: 1
+              }
+            ]
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.92)',
+          titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: '700' },
+          bodyFont: { family: 'Plus Jakarta Sans', size: 11, weight: '500' },
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: {
+            title: (tooltipItems) => tooltipItems[0].label,
+            label: (context) => {
+              const it = items[context.dataIndex];
+              const val = context.raw || 0;
+              const pct = it.total > 0 ? ((val / it.total) * 100).toFixed(1) : '0';
+              return ` ${context.dataset.label}: ${val} (${pct}%)`;
+            },
+            afterBody: (tooltipItems) => {
+              const idx = tooltipItems[0].dataIndex;
+              const it = items[idx];
+              return ` Total: ${it.total} resources\n (Click bar to filter by ${it.account})`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Chart 1 (Legacy / Fallback): GEOGRAPHY [Pie Chart] (Includes Leadership — Total Headcount)
+function renderGeographyPieChart(stats) {
+  const canvas = document.getElementById('geographyPieChart');
+  const badge = document.getElementById('geoChartBadge');
+  if (badge) badge.textContent = `Total Headcount (${stats.totalActiveEngineers})`;
+  if (!canvas) return;
+
+  if (state.charts.geoPie) state.charts.geoPie.destroy();
+
+  const locs = stats.locationBreakdown || {};
+  const entries = [
+    { key: 'Hyderabad', color: '#4338ca' },
+    { key: 'Chennai', color: '#0284c7' },
+    { key: 'Remote', color: '#64748b' },
+    { key: 'USA', color: '#d97706' },
+    { key: 'Bengaluru', color: '#7c3aed' }
+  ].filter(e => (locs[e.key] || 0) > 0);
+
+  const labels = entries.map(e => e.key);
+  const values = entries.map(e => locs[e.key] || 0);
+  const colors = entries.map(e => e.color);
+
+  const ctx = canvas.getContext('2d');
+  state.charts.geoPie = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: colors,
+        borderColor: '#ffffff',
+        borderWidth: 2,
+        hoverOffset: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (evt, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          drillByLocation(labels[idx]);
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            boxWidth: 10,
+            padding: 8,
+            font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
+            generateLabels: (chart) => {
+              const data = chart.data;
+              return data.labels.map((label, i) => ({
+                text: `${label} (${data.datasets[0].data[i]})`,
+                fillStyle: data.datasets[0].backgroundColor[i],
+                strokeStyle: '#ffffff',
+                lineWidth: 1,
+                index: i
+              }));
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              const val = context.raw || 0;
+              const total = stats.totalActiveEngineers || 1;
+              const pct = ((val / total) * 100).toFixed(1);
+              return ` ${context.label}: ${val} Engineers (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Chart 2: PRACTICES [Funnel Chart] (Excludes Leadership)
+function renderPracticesFunnel(stats) {
+  const container = document.getElementById('practicesFunnelContainer');
+  const badge = document.getElementById('pracChartBadge');
+  if (badge) badge.textContent = `Funnel (${stats.deliveryCount})`;
+  if (!container) return;
+
+  const pracs = stats.practiceBreakdown || {};
+  const total = stats.deliveryCount || 0;
+
+  if (total === 0) {
+    container.innerHTML = `<div class="text-muted" style="text-align:center; font-size:12px; padding:20px;">No delivery practice data for current selection.</div>`;
+    return;
+  }
+
+  const stageMeta = {
+    Dev: { label: 'Dev', color: '#4338ca' },
+    QA: { label: 'QA', color: '#059669' },
+    BA: { label: 'BA', color: '#d97706' },
+    DevOps: { label: 'DevOps', color: '#0284c7' }
+  };
+
+  // Sort stages descending by headcount to form a true funnel
+  const ordered = Object.keys(pracs)
+    .filter(k => pracs[k] > 0 && stageMeta[k])
+    .map(k => ({ key: k, count: pracs[k], ...stageMeta[k] }))
+    .sort((a, b) => b.count - a.count);
+
+  // Bounded progressive funnel widths (between 96% and 38%) so small tiers stay clickable & readable
+  const maxVal = ordered[0] ? ordered[0].count : 1;
+  container.innerHTML = ordered.map((stage, idx) => {
+    const ratio = stage.count / maxVal;
+    const widthPct = Math.max(36, Math.round(32 + ratio * 64 - idx * 4));
+    const sharePct = ((stage.count / total) * 100).toFixed(1);
+    const isActive = state.currentDrill.practice === stage.key;
+
+    return `
+      <div class="funnel-stage ${isActive ? 'active' : ''}" onclick="drillByPractice('${stage.key}')" title="Click to drill down to ${stage.label}">
+        <span class="funnel-label">${stage.label}</span>
+        <div class="funnel-track">
+          <div class="funnel-bar" style="width: ${widthPct}%; background: ${stage.color};">
+            ${stage.count}
+          </div>
+        </div>
+        <span class="funnel-meta">${sharePct}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// Chart 3: Allocation & Billing Status [Donut Chart] (Excludes Leadership)
+function renderBillingDonutChart(stats) {
+  const canvas = document.getElementById('billingDonutChart');
+  const pctEl = document.getElementById('donutCenterPct');
+  const badgeEl = document.getElementById('utilRateBadge');
+  const legendEl = document.getElementById('donutMiniLegend');
+
+  if (pctEl) pctEl.textContent = `${stats.utilizationRate}%`;
+  if (badgeEl) badgeEl.textContent = `${stats.utilizationRate}% Billed`;
+
+  const series = [
+    { key: 'Billed', label: 'Billed', val: stats.billedCount || 0, color: '#10b981' },
+    { key: 'Bench', label: 'Bench', val: stats.benchCount || 0, color: '#ef4444' },
+    { key: 'Mapped', label: 'Mapped', val: stats.mappedCount || 0, color: '#8b5cf6' }
+  ];
+
+  if (legendEl) {
+    legendEl.innerHTML = series.map(s => {
+      const isActive = state.currentDrill.billingStatus === s.key;
+      return `
+        <div class="donut-legend-row ${isActive ? 'active' : ''}" onclick="drillByBilling('${s.key}')" title="Click to view ${s.label}">
+          <span><span class="donut-legend-dot" style="background:${s.color};"></span>${s.label}</span>
+          <strong>${s.val}</strong>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (!canvas) return;
+  if (state.charts.donut) state.charts.donut.destroy();
+
+  const ctx = canvas.getContext('2d');
+  state.charts.donut = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: series.map(s => s.label),
+      datasets: [{
+        data: series.map(s => s.val),
+        backgroundColor: series.map(s => s.color),
+        borderWidth: 2,
+        borderColor: '#ffffff',
+        hoverOffset: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      onClick: (evt, elements) => {
+        if (elements.length > 0) {
+          const idx = elements[0].index;
+          drillByBilling(series[idx].key);
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              const val = context.raw || 0;
+              const total = stats.deliveryCount || 1;
+              const pct = ((val / total) * 100).toFixed(1);
+              return ` ${context.label}: ${val} Engineers (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Chart 4: Monthly Capacity Trend — Grouped Bars [2026 YTD Only, Excludes Leadership]
+function renderCapacityTrendChart(stats) {
+  const canvas = document.getElementById('monthlyCapacityChart');
+  if (!canvas || !stats.monthlyTrends) return;
+
+  if (state.charts.capacity) state.charts.capacity.destroy();
+
+  const trends = stats.monthlyTrends;
+  const labels = trends.map(t => t.month);
+  const billedData = trends.map(t => t.billed);
+  const availableData = trends.map(t => (t.bench || 0) + (t.mapped || 0) + (t.internal || 0));
+  const yMax = Math.max(5, Math.ceil((stats.deliveryCount || 50) * 1.1));
+
+  const ctx = canvas.getContext('2d');
+  state.charts.capacity = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Billed Capacity',
+          data: billedData,
+          backgroundColor: '#10b981',
+          borderRadius: 3,
+          barPercentage: 0.85,
+          categoryPercentage: 0.72
+        },
+        {
+          label: 'Unbilled / Mapped / Int',
+          data: availableData,
+          backgroundColor: '#f87171',
+          borderRadius: 3,
+          barPercentage: 0.85,
+          categoryPercentage: 0.72
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { family: 'Plus Jakarta Sans', size: 10 } }
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: yMax,
+          ticks: { precision: 0, font: { family: 'Plus Jakarta Sans', size: 10 } },
+          grid: { color: '#f1f5f9' }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: { boxWidth: 10, padding: 8, font: { family: 'Plus Jakarta Sans', size: 10.5 } }
+        },
+        tooltip: {
+          mode: 'index',
+          intersect: false,
+          callbacks: {
+            afterBody: (items) => {
+              const idx = items[0]?.dataIndex;
+              const t = trends[idx];
+              if (!t) return '';
+              const parts = [`Bench: ${t.bench}`, `Mapped: ${t.mapped}`];
+              if (t.internal) parts.push(`Internal: ${t.internal}`);
+              return [`(${parts.join(' · ')})`];
+            },
+            footer: (items) => {
+              const idx = items[0]?.dataIndex;
+              const t = trends[idx];
+              if (!t) return '';
+              return `Delivery Utilization: ${t.utilizationRate}% (${t.billed}/${t.total})`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// ================= ROW 2 VISIBILITY & COMPACT TABLE RENDERER =================
+
+function updateRow2Visibility() {
+  const shell = document.querySelector('.dash-viewport-shell');
+  const promptEl = document.getElementById('row2CollapsedPrompt');
+  const expandedEl = document.getElementById('row2ExpandedCard');
+  const searchVal = (document.getElementById('rosterSearch')?.value || '').trim();
+
+  const shouldExpand = state.currentDrill.isDrilledDown || state.showAllRoster || searchVal.length > 0;
+
+  if (shell) shell.classList.toggle('has-expanded-row2', shouldExpand);
+  if (promptEl) promptEl.style.display = shouldExpand ? 'none' : 'flex';
+  if (expandedEl) expandedEl.style.display = shouldExpand ? 'flex' : 'none';
+}
+
+function toggleShowAllRoster(show) {
+  state.showAllRoster = !!show;
+  updateRow2Visibility();
+  renderRosterTable(state.filteredRoster);
+}
+
+function collapseRow2ToOverview() {
+  state.showAllRoster = false;
+  const rosterSearch = document.getElementById('rosterSearch');
+  const globalSearch = document.getElementById('globalSearch');
+  if (rosterSearch) rosterSearch.value = '';
+  if (globalSearch) globalSearch.value = '';
+
+  if (state.currentDrill.isDrilledDown) {
+    resetDrillDown();
+  } else {
+    updateRow2Visibility();
+  }
+}
+
+function renderRosterTable(engineers) {
+  const tbody = document.getElementById('rosterTableBody');
+  const badgeEl = document.getElementById('rosterTableCountBadge');
+  const titleEl = document.getElementById('rosterTableTitle');
+  if (!tbody) return;
+
+  if (badgeEl) {
+    badgeEl.textContent = `${engineers.length} Engineers`;
+  }
+  if (titleEl) {
+    titleEl.textContent = state.currentDrill.isDrilledDown
+      ? 'Filtered Engineering Cohort'
+      : 'All Active Engineering Roster';
+  }
+
+  if (engineers.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" style="text-align:center; padding: 28px 16px; color: var(--neutral-500);">
+          <i class="fas fa-search" style="font-size: 22px; margin-bottom: 6px; display: block; color: var(--neutral-400);"></i>
+          No engineers match the selected criteria.
+          <button class="btn btn-xs btn-outline" style="margin-left:8px;" onclick="resetDrillDown()">Reset Filters</button>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = engineers.map(eng => {
+    const initials = getInitials(eng.fullName);
+    const billingBadgeClass = getBillingBadgeClass(eng.billingStatus);
+    const workplaceBadge = eng.workplace === 'Onsite'
+      ? `<span class="badge" style="background:#fef3c7; color:#92400e;"><i class="fas fa-plane-departure"></i> Onsite (${eng.location})</span>`
+      : `<span class="badge" style="background:#e0f2fe; color:#0369a1;"><i class="fas fa-building"></i> ${eng.location}</span>`;
+
+    const certBadge = eng.certCount > 0
+      ? `<span class="badge badge-active" title="${escapeHTML((eng.certifications || []).join(', '))}"><i class="fas fa-certificate"></i> ${eng.certCount}</span>`
+      : `<span class="text-muted" style="font-size:11px;">0</span>`;
+
+    return `
+      <tr>
+        <td>
+          <div class="user-cell" onclick="openResourceDetail('${eng.employeeId}')" style="cursor: pointer;">
+            <div class="user-avatar-sm">${initials}</div>
+            <div class="user-cell-meta">
+              <span class="user-cell-name">${escapeHTML(eng.fullName)}</span>
+              <span class="user-cell-id">${escapeHTML(eng.employeeId)}</span>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge badge-delivery">${escapeHTML(eng.practiceShort)}</span></td>
+        <td><span style="font-weight: 500;">${escapeHTML(eng.designation)}</span></td>
+        <td>${workplaceBadge}</td>
+        <td>
+          <span class="project-pill" title="${escapeHTML(eng.projectAssignment)}">
+            ${escapeHTML(eng.projectAssignment.length > 24 ? eng.projectAssignment.slice(0, 24) + '...' : eng.projectAssignment)}
+          </span>
+        </td>
+        <td><span class="badge ${billingBadgeClass}">${escapeHTML(eng.billingStatus)}</span></td>
+        <td>${certBadge}</td>
+        <td style="text-align: right;">
+          <div style="display: inline-flex; gap: 4px; justify-content: flex-end;">
+            <button class="btn btn-xs btn-outline" onclick="openResourceDetail('${eng.employeeId}')" title="View complete profile">
+              <i class="fas fa-eye"></i> View
+            </button>
+            <button class="btn btn-xs btn-outline" onclick="openEditEmployeeModal('${eng.employeeId}')" title="Edit employee details">
+              <i class="fas fa-edit text-primary"></i> Edit
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterRosterTable() {
+  const query = (document.getElementById('rosterSearch')?.value || '').toLowerCase().trim();
+  updateRow2Visibility();
+
+  if (!query) {
+    renderRosterTable(state.filteredRoster);
+    return;
+  }
+
+  const matches = state.filteredRoster.filter(e =>
+    (e.fullName && e.fullName.toLowerCase().includes(query)) ||
+    (e.employeeId && e.employeeId.toLowerCase().includes(query)) ||
+    (e.projectAssignment && e.projectAssignment.toLowerCase().includes(query)) ||
+    (e.location && e.location.toLowerCase().includes(query)) ||
+    (e.practice && e.practice.toLowerCase().includes(query)) ||
+    (e.keySkills && e.keySkills.toLowerCase().includes(query))
+  );
+
+  renderRosterTable(matches);
+}
+
+// ================= INTERACTIVE DRILL-DOWN / DRILL-UP CONTROLLERS =================
+
+async function applyDrillFilters() {
+  const practice = document.getElementById('drillFilterPractice')?.value || 'All';
+  const location = document.getElementById('drillFilterLocation')?.value || 'All';
+  const workplace = document.getElementById('drillFilterWorkplace')?.value || 'All';
+  const billingStatus = document.getElementById('drillFilterBilling')?.value || 'All';
+  const account = document.getElementById('drillFilterAccount')?.value || 'All';
+
+  state.currentDrill = {
+    practice,
+    location,
+    workplace,
+    billingStatus,
+    account,
+    isDrilledDown: (practice !== 'All' || location !== 'All' || workplace !== 'All' || billingStatus !== 'All' || account !== 'All')
+  };
+
+  if (!state.currentDrill.isDrilledDown) {
+    state.showAllRoster = false;
+  }
+
+  const params = new URLSearchParams();
+  if (practice !== 'All') params.append('practice', practice);
+  if (location !== 'All') params.append('location', location);
+  if (workplace !== 'All') params.append('workplace', workplace);
+  if (billingStatus !== 'All') params.append('billingStatus', billingStatus);
+  if (account !== 'All') params.append('account', account);
+
+  try {
+    const [statsRes, empRes] = await Promise.all([
+      fetch(`/api/stats?${params.toString()}`),
+      fetch(`/api/employees?${params.toString()}`)
+    ]);
+
+    const statsData = await statsRes.json();
+    const empData = await empRes.json();
+
+    state.filteredRoster = empData.employees || [];
+    updateDrillBreadcrumbs();
+    renderDashboard(statsData);
+
+  } catch (err) {
+    console.error('Failed to apply drill filters:', err);
+  }
+}
+
+function updateDrillBreadcrumbs() {
+  const container = document.getElementById('drillBreadcrumbs');
+  const btnReset = document.getElementById('btnDrillUpReset');
+  if (!container) return;
+
+  const { practice, location, workplace, billingStatus, account, isDrilledDown } = state.currentDrill;
+  const totalActive = state.employees.length;
+
+  if (!isDrilledDown) {
+    container.innerHTML = `<span class="crumb active" onclick="resetDrillDown()"><i class="fas fa-building"></i> Overview: All Active Engineers (${totalActive})</span>`;
+    if (btnReset) btnReset.style.display = 'none';
+    return;
+  }
+
+  let html = `<span class="crumb" onclick="resetDrillDown()"><i class="fas fa-building"></i> Overview (${totalActive})</span>`;
+
+  if (practice !== 'All') html += `<span class="crumb active"><i class="fas fa-code"></i> ${practice}</span>`;
+  if (location !== 'All') html += `<span class="crumb active"><i class="fas fa-location-dot"></i> ${location}</span>`;
+  if (workplace !== 'All') html += `<span class="crumb active"><i class="fas fa-globe"></i> ${workplace}</span>`;
+  if (billingStatus !== 'All') html += `<span class="crumb active"><i class="fas fa-chart-pie"></i> ${billingStatus}</span>`;
+  if (account !== 'All') html += `<span class="crumb active"><i class="fas fa-folder"></i> ${account}</span>`;
+
+  html += `<span class="badge badge-active" style="margin-left: 4px;">${state.filteredRoster.length} Matched</span>`;
+
+  container.innerHTML = html;
+  if (btnReset) btnReset.style.display = 'inline-flex';
+}
+
+function resetDrillDown() {
+  state.showAllRoster = false;
+  ['drillFilterPractice', 'drillFilterLocation', 'drillFilterWorkplace', 'drillFilterBilling', 'drillFilterAccount']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = 'All';
+    });
+
+  const rosterSearch = document.getElementById('rosterSearch');
+  if (rosterSearch) rosterSearch.value = '';
+
+  applyDrillFilters();
+}
+
+// Toggle-capable drill handlers from Column 1 chips & Column 2 charts
+function toggleDrillFilter(selectId, value) {
+  const el = document.getElementById(selectId);
+  if (!el) return;
+  el.value = el.value === value ? 'All' : value;
+  applyDrillFilters();
+}
+
+function drillByPractice(practiceShort) {
+  toggleDrillFilter('drillFilterPractice', practiceShort);
+}
+
+function drillByLocation(locationCity) {
+  toggleDrillFilter('drillFilterLocation', locationCity);
+}
+
+function drillByWorkplace(workplaceType) {
+  toggleDrillFilter('drillFilterWorkplace', workplaceType);
+}
+
+function drillByBilling(status) {
+  toggleDrillFilter('drillFilterBilling', status);
+}
+
+// ================= ADD / EDIT EMPLOYEE FEATURE & CERTIFICATIONS MULTI-SELECT =================
+
+const MASTER_CERTS = [
+  { name: "Salesforce Certified Platform Foundations", track: "Associate" },
+  { name: "Salesforce Certified Platform App Builder", track: "Administrator" },
+  { name: "Salesforce Certified Platform Administrator", track: "Administrator" },
+  { name: "Salesforce Certified Platform Administrator II", track: "Administrator" },
+  { name: "Salesforce Certified Business Analyst", track: "Administrator" },
+  { name: "Salesforce Certified Marketing Cloud Engagement Administrator", track: "Administrator" },
+  { name: "Process Automation Accredited Professional", track: "Automation" },
+  { name: "Salesforce Certified Omnistudio Developer", track: "Automation" },
+  { name: "Salesforce Certified Omnistudio Consultant", track: "Automation" },
+  { name: "Salesforce Certified Platform Developer", track: "Developer" },
+  { name: "Salesforce Certified JavaScript Developer", track: "Developer" },
+  { name: "Salesforce Certified Platform Developer II", track: "Developer" },
+  { name: "Salesforce Certified AI Associate", track: "Agentforce" },
+  { name: "Salesforce Certified Agentforce Specialist", track: "Agentforce" },
+  { name: "Salesforce Certified Application Architect", track: "Domain Architect" },
+  { name: "Salesforce Certified System Architect", track: "Domain Architect" },
+  { name: "Salesforce Certified Platform Sharing and Visibility Architect", track: "Architect - Specialization" },
+  { name: "Salesforce Certified Platform Development Lifecycle and Deployment Architect", track: "Architect - Specialization" },
+  { name: "Salesforce Certified Platform Integration Architect", track: "Architect - Specialization" },
+  { name: "Salesforce Certified Platform Identity and Access Management Architect", track: "Architect - Specialization" },
+  { name: "Salesforce Certified Platform Data Architect", track: "Architect - Specialization" },
+  { name: "Salesforce Certified Agentforce Sales Consultant", track: "Agentforce" },
+  { name: "Salesforce Certified Agentforce Service Consultant", track: "Agentforce" },
+  { name: "Salesforce Certified Experience Cloud Consultant", track: "Cloud" },
+  { name: "Energy and Utilities Cloud Accredited Professional", track: "Industry" },
+  { name: "Salesforce Accredited Agentforce Financial Services Professional", track: "Industry" },
+  { name: "Salesforce Certified Public Sector Solutions Consultant", track: "Industry" },
+  { name: "Salesforce Accredited Agentforce Consumer Goods Professional", track: "Industry" },
+  { name: "Salesforce Certified Education Cloud Consultant", track: "Industry" },
+  { name: "Salesforce Certified B2C Commerce Developer", track: "Industry" },
+  { name: "Salesforce Accredited Agentforce Health Professional", track: "Industry" },
+  { name: "Salesforce Certified Data 360 Consultant", track: "Consultant" },
+  { name: "Salesforce Certified Agentforce Field Service and Operations Consultant", track: "Agentforce" },
+  { name: "Salesforce Certified CRM Analytics and Einstein Discovery Consultant", track: "CRMA" },
+  { name: "Salesforce Certified Marketing Cloud Account Engagement Specialist", track: "Marketing" },
+  { name: "Salesforce Certified MuleSoft Developer", track: "MuleSoft" },
+  { name: "Salesforce Certified MuleSoft Integration Foundations", track: "MuleSoft" },
+  { name: "Salesforce Certified MuleSoft Developer II", track: "MuleSoft" },
+  { name: "Salesforce Certified MuleSoft Platform Architect", track: "MuleSoft" },
+  { name: "Salesforce Certified MuleSoft Platform Integration Architect", track: "MuleSoft" }
+];
+
+let selectedCertNames = new Set();
+let activeCertTrackFilter = 'All';
+
+function setEmpModalStatus(status) {
+  const hidden = document.getElementById('empStatus');
+  if (hidden) hidden.value = status;
+  const cardActive = document.getElementById('labelStatusActive');
+  const cardInactive = document.getElementById('labelStatusInactive');
+  const radios = document.getElementsByName('empStatusRadio');
+
+  radios.forEach(r => {
+    r.checked = (r.value.toLowerCase() === status.toLowerCase());
+  });
+
+  if (cardActive && cardInactive) {
+    if (status.toLowerCase() === 'active') {
+      cardActive.classList.add('selected-active');
+      cardInactive.classList.remove('selected-inactive');
+    } else {
+      cardActive.classList.remove('selected-active');
+      cardInactive.classList.add('selected-inactive');
+    }
+  }
+}
+
+function onModalAccountChange(acc) {
+  const projSelect = document.getElementById('empProjectAssignment');
+  if (!projSelect) return;
+  const a = (acc || '').toLowerCase();
+  
+  if (a === 'pgim') projSelect.value = 'PGIM';
+  else if (a === 'zensar') projSelect.value = 'Cynegry';
+  else if (a === 'natixis') projSelect.value = 'Natixis';
+  else if (a === 'canadalife') projSelect.value = 'CanadaLife';
+  else if (a === 'centene') projSelect.value = 'Centene';
+  else if (a === 'oregon') projSelect.value = 'Oregon';
+  else if (a === 'orthotech') projSelect.value = 'OrthoTech';
+  else if (a === 'luwa') projSelect.value = 'LUWA';
+  else if (a === 'blue gamma') projSelect.value = 'Blue Gamma';
+  else if (a === 'bench') projSelect.value = 'Bench / Unassigned';
+}
+
+function onPracticeSelectChange(practice) {
+  const teamSelect = document.getElementById('empTeam');
+  if (teamSelect && practice) {
+    for (let i = 0; i < teamSelect.options.length; i++) {
+      if (teamSelect.options[i].value.toLowerCase() === practice.toLowerCase()) {
+        teamSelect.selectedIndex = i;
+        break;
+      }
+    }
+  }
+}
+
+function initCertMultiSelect() {
+  const filterWrap = document.getElementById('certTrackFilters');
+  if (filterWrap) {
+    const tracks = ['All', 'Administrator', 'Developer', 'Agentforce', 'Domain Architect', 'Architect - Specialization', 'Automation', 'Industry', 'Consultant', 'MuleSoft'];
+    filterWrap.innerHTML = tracks.map(t => {
+      const activeClass = (t === activeCertTrackFilter) ? 'active' : '';
+      return `<button type="button" class="cert-track-pill ${activeClass}" onclick="setCertTrackFilter('${t}')">${t}</button>`;
+    }).join('');
+  }
+  renderCertDropdownOptions();
+}
+
+function openCertDropdown() {
+  const dd = document.getElementById('certPickerDropdown');
+  const arrow = document.getElementById('certDropdownArrow');
+  if (dd) dd.style.display = 'flex';
+  if (arrow) arrow.className = 'fas fa-chevron-up';
+  renderCertDropdownOptions();
+}
+
+function closeCertDropdown() {
+  const dd = document.getElementById('certPickerDropdown');
+  const arrow = document.getElementById('certDropdownArrow');
+  if (dd) dd.style.display = 'none';
+  if (arrow) arrow.className = 'fas fa-chevron-down';
+}
+
+function toggleCertDropdown(e) {
+  if (e) e.stopPropagation();
+  const dd = document.getElementById('certPickerDropdown');
+  if (dd && dd.style.display !== 'none') {
+    closeCertDropdown();
+  } else {
+    openCertDropdown();
+  }
+}
+
+function setCertTrackFilter(track) {
+  activeCertTrackFilter = track;
+  const filterWrap = document.getElementById('certTrackFilters');
+  if (filterWrap) {
+    filterWrap.querySelectorAll('.cert-track-pill').forEach(btn => {
+      if (btn.textContent.trim() === track) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+  }
+  const q = document.getElementById('certPickerSearch')?.value || '';
+  renderCertDropdownOptions(q);
+}
+
+function filterCertPickerList(query) {
+  openCertDropdown();
+  renderCertDropdownOptions(query);
+}
+
+function renderCertDropdownOptions(query = '') {
+  const scroll = document.getElementById('certOptionsScroll');
+  if (!scroll) return;
+
+  const q = query.toLowerCase().trim();
+  let list = MASTER_CERTS;
+  if (activeCertTrackFilter !== 'All') {
+    list = list.filter(c => c.track === activeCertTrackFilter);
+  }
+  if (q) {
+    list = list.filter(c => c.name.toLowerCase().includes(q) || c.track.toLowerCase().includes(q));
+  }
+
+  if (list.length === 0) {
+    scroll.innerHTML = `<div style="padding: 16px; text-align: center; color: var(--neutral-500); font-size: 12px;">No certifications matching search.</div>`;
+    return;
+  }
+
+  scroll.innerHTML = list.map(c => {
+    const isChecked = selectedCertNames.has(c.name);
+    const trackSlug = c.track.replace(/[\s-]/g, '');
+    return `
+      <label class="cert-option-item ${isChecked ? 'selected' : ''}">
+        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCertSelection('${escapeHTML(c.name)}')">
+        <span class="cert-track-tag track-${escapeHTML(trackSlug)}">${escapeHTML(c.track)}</span>
+        <span class="cert-option-name">${escapeHTML(c.name)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function toggleCertSelection(certName) {
+  if (selectedCertNames.has(certName)) {
+    selectedCertNames.delete(certName);
+  } else {
+    selectedCertNames.add(certName);
+  }
+  syncCertSelectionsToUI();
+  const q = document.getElementById('certPickerSearch')?.value || '';
+  renderCertDropdownOptions(q);
+}
+
+function removeCertSelection(certName) {
+  selectedCertNames.delete(certName);
+  syncCertSelectionsToUI();
+  const q = document.getElementById('certPickerSearch')?.value || '';
+  renderCertDropdownOptions(q);
+}
+
+function clearAllCertSelections() {
+  selectedCertNames.clear();
+  syncCertSelectionsToUI();
+  const q = document.getElementById('certPickerSearch')?.value || '';
+  renderCertDropdownOptions(q);
+}
+
+function syncCertSelectionsToUI() {
+  const hiddenInput = document.getElementById('empCertifications');
+  if (hiddenInput) {
+    hiddenInput.value = Array.from(selectedCertNames).join('\n');
+  }
+
+  const countBadge = document.getElementById('certSelectedCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `${selectedCertNames.size} Selected`;
+  }
+
+  const chipsWrap = document.getElementById('certSelectedChipsWrap');
+  if (!chipsWrap) return;
+
+  if (selectedCertNames.size === 0) {
+    chipsWrap.innerHTML = `<span class="cert-empty-hint" id="certEmptyHint">No certifications selected. Use the multi-select dropdown below to add credentials.</span>`;
+    return;
+  }
+
+  chipsWrap.innerHTML = Array.from(selectedCertNames).map(name => {
+    const match = MASTER_CERTS.find(c => c.name.toLowerCase() === name.toLowerCase());
+    const track = match ? match.track : 'Cert';
+    return `
+      <span class="cert-chip">
+        <span class="cert-chip-track">${escapeHTML(track)}</span>
+        <span>${escapeHTML(name)}</span>
+        <i class="fas fa-times cert-chip-remove" onclick="removeCertSelection('${escapeHTML(name)}')" title="Remove certification"></i>
+      </span>
+    `;
+  }).join('');
+}
+
+// Global click outside listener to close cert dropdown
+document.addEventListener('click', (e) => {
+  const box = document.getElementById('certMultiSelectBox');
+  if (box && !box.contains(e.target)) {
+    closeCertDropdown();
+  }
+});
+
+function openAddEmployeeModal() {
+  state.editingEmpId = null;
+  const modal = document.getElementById('addEmployeeModal');
+  if (!modal) return;
+
+  const titleEl = document.getElementById('addEmpModalTitle');
+  const subEl = document.getElementById('addEmpModalSub');
+  const iconEl = document.getElementById('addEmpModalIcon');
+  const btnSave = document.getElementById('btnSaveEmployee');
+
+  if (titleEl) titleEl.textContent = 'Add New Engineering Employee';
+  if (subEl) subEl.textContent = 'Add a team member to the active engineering pool with assignment details';
+  if (iconEl) iconEl.innerHTML = `<i class="fas fa-user-plus text-primary"></i>`;
+  if (btnSave) btnSave.innerHTML = `<i class="fas fa-save"></i> Save Employee`;
+
+  const form = document.getElementById('addEmployeeForm');
+  if (form) form.reset();
+
+  const idInput = document.getElementById('empIdInput');
+  if (idInput) idInput.readOnly = false;
+
+  // Auto-calculate next ID
+  let maxId = 135;
+  state.employees.forEach(e => {
+    const m = (e.employeeId || '').match(/B5G(\d+)/i);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > maxId) maxId = num;
+    }
+  });
+  const nextId = `B5G${String(maxId + 1).padStart(4, '0')}`;
+  if (idInput) idInput.value = nextId;
+
+  // Set default form controls
+  setEmpModalStatus('Active');
+
+  const dojInput = document.getElementById('empDOJ');
+  if (dojInput) dojInput.value = new Date().toISOString().split('T')[0];
+
+  const wpSelect = document.getElementById('empWorkplace');
+  if (wpSelect) wpSelect.value = 'Offshore';
+
+  const typeSelect = document.getElementById('empType');
+  if (typeSelect) typeSelect.value = 'FTE';
+
+  const contractSelect = document.getElementById('empContractType');
+  if (contractSelect) contractSelect.value = 'SOW';
+
+  const thInput = document.getElementById('empTrailheadEmail');
+  if (thInput) thInput.value = '';
+
+  const c23 = document.getElementById('empCycle2324');
+  if (c23) c23.value = 'N/A';
+  const c24 = document.getElementById('empCycle2425');
+  if (c24) c24.value = 'N/A';
+  const plc = document.getElementById('empPLCAccess');
+  if (plc) plc.value = 'Y';
+
+  // Clear and initialize cert multi-select
+  selectedCertNames.clear();
+  syncCertSelectionsToUI();
+  initCertMultiSelect();
+  closeCertDropdown();
+
+  modal.classList.add('active');
+  const fnInput = document.getElementById('empFirstName');
+  if (fnInput) fnInput.focus();
+}
+
+function openEditEmployeeModal(empId) {
+  const eng = state.employees.find(e => e.employeeId.toLowerCase() === empId.toLowerCase()) ||
+              (state.allEmployees && state.allEmployees.find(e => e.employeeId.toLowerCase() === empId.toLowerCase()));
+  if (!eng) return;
+
+  state.editingEmpId = eng.employeeId;
+
+  const modal = document.getElementById('addEmployeeModal');
+  if (!modal) return;
+
+  const titleEl = document.getElementById('addEmpModalTitle');
+  const subEl = document.getElementById('addEmpModalSub');
+  const iconEl = document.getElementById('addEmpModalIcon');
+  const btnSave = document.getElementById('btnSaveEmployee');
+
+  if (titleEl) titleEl.textContent = `Edit Profile: ${eng.fullName}`;
+  if (subEl) subEl.textContent = `Update employee profile, source sheet attributes, interview panel, and credentials`;
+  if (iconEl) iconEl.innerHTML = `<i class="fas fa-user-edit text-primary"></i>`;
+  if (btnSave) btnSave.innerHTML = `<i class="fas fa-save"></i> Update Profile`;
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cleanVal = (val !== null && val !== undefined) ? String(val).trim() : '';
+    if (el.tagName === 'SELECT') {
+      let matched = false;
+      for (let i = 0; i < el.options.length; i++) {
+        if (el.options[i].value.toLowerCase() === cleanVal.toLowerCase()) {
+          el.selectedIndex = i;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched && cleanVal) {
+        const opt = document.createElement('option');
+        opt.value = cleanVal;
+        opt.textContent = cleanVal;
+        el.appendChild(opt);
+        el.value = cleanVal;
+      }
+    } else {
+      el.value = cleanVal;
+    }
+  };
+
+  // Section 1: Primary Identity & Organization
+  const idInput = document.getElementById('empIdInput');
+  if (idInput) {
+    idInput.value = eng.employeeId;
+    idInput.readOnly = true;
+  }
+
+  setEmpModalStatus(eng.status || (eng.isActive ? 'Active' : 'In-Active'));
+  setVal('empFirstName', eng.firstName || (eng.fullName ? eng.fullName.split(' ')[0] : ''));
+  setVal('empLastName', eng.lastName || (eng.fullName ? eng.fullName.split(' ').slice(1).join(' ') : ''));
+  setVal('empTrailheadEmail', eng.trailheadEmail || '');
+  setVal('empEmail', eng.email || '');
+  setVal('empGender', eng.gender || 'Not Specified');
+  setVal('empDepartment', eng.department || 'Engineering - Salesforce Development');
+  setVal('empDesignation', eng.designation || '');
+  setVal('empPractice', eng.practiceShort || 'Dev');
+  setVal('empTeam', eng.team || eng.practiceShort || 'Dev');
+  setVal('empReportingTo', eng.reportingTo || 'Balaji G');
+
+  // Section 2: Workplace, Account & Project Allocation
+  setVal('empAccount', eng.account || 'Bench');
+  setVal('empProjectAssignment', eng.projectAssignment || 'Bench / Unassigned');
+  setVal('empBillingStatus', eng.billingStatus || 'Billed');
+  setVal('empWorkplace', eng.workplace || (eng.location === 'USA' ? 'Onsite' : 'Offshore'));
+
+  const locSelect = document.getElementById('empLocation');
+  if (locSelect) {
+    const loc = eng.location || '';
+    if (loc.includes('USA')) locSelect.value = 'USA';
+    else if (loc.includes('Chennai')) locSelect.value = 'Chennai';
+    else if (loc.includes('Remote')) locSelect.value = 'Remote';
+    else if (loc.includes('Bengaluru') || loc.includes('Bangalore')) locSelect.value = 'Bengaluru';
+    else locSelect.value = 'Hyderabad';
+  }
+
+  setVal('empType', eng.empType || 'FTE');
+  setVal('empContractType', eng.contractType || 'SOW');
+  setVal('empStartDate', eng.startDate || '');
+  setVal('empEndDate', eng.endDate || '');
+  setVal('empCalEndDate', eng.calEndDate || '');
+  setVal('empBudgetHours', eng.budgetHours || '');
+
+  // Section 3: Tenure, Dates & Experience Level
+  setVal('empDOJ', eng.b5gDOJ || '');
+  setVal('empDOR', eng.dor || '');
+  setVal('empFirstJobDOJ', eng.firstJobDOJ || '');
+  setVal('empDOJOld', eng.b5gDOJOld || '');
+  setVal('empB5GExp', eng.b5gExp || '');
+  setVal('empTotalExp', eng.overallExp || '');
+
+  // Section 4: Recruitment & Evaluation Panel
+  setVal('empSource', eng.source || '');
+  setVal('empL1', eng.l1 || '');
+  setVal('empL2', eng.l2 || '');
+  setVal('empL3', eng.l3 || '');
+  setVal('empCycle2324', eng.cycle2324 || 'N/A');
+  setVal('empCycle2425', eng.cycle2425 || 'N/A');
+  setVal('empPLCAccess', eng.plcAccess || 'Y');
+
+  // Section 5: Certifications Multi-Select Pre-population
+  selectedCertNames.clear();
+  let certList = [];
+  if (Array.isArray(eng.certifications)) {
+    certList = eng.certifications.map(c => typeof c === 'string' ? c : (c.name || ''));
+  } else if (typeof eng.certifications === 'string' && eng.certifications.trim()) {
+    certList = eng.certifications.split(/\r?\n|,/).map(c => c.trim()).filter(Boolean);
+  }
+  certList.forEach(c => {
+    if (c) selectedCertNames.add(c);
+  });
+  syncCertSelectionsToUI();
+  initCertMultiSelect();
+  closeCertDropdown();
+
+  setVal('empSkills', eng.keySkills || '');
+  setVal('empNotes', eng.notes || '');
+  setVal('empMappingComments', eng.mappingComments || '');
+
+  modal.classList.add('active');
+}
+
+function openEditFromDetail() {
+  if (!state.selectedDetailEmpId) return;
+  const empId = state.selectedDetailEmpId;
+  closeResourceDetailModal();
+  openEditEmployeeModal(empId);
+}
+
+function closeAddEmployeeModal() {
+  const modal = document.getElementById('addEmployeeModal');
+  if (modal) modal.classList.remove('active', 'open');
+  const form = document.getElementById('addEmployeeForm');
+  if (form) form.reset();
+
+  closeCertDropdown();
+  selectedCertNames.clear();
+  syncCertSelectionsToUI();
+
+  state.editingEmpId = null;
+  const idInput = document.getElementById('empIdInput');
+  if (idInput) idInput.readOnly = false;
+
+  const titleEl = document.getElementById('addEmpModalTitle');
+  const subEl = document.getElementById('addEmpModalSub');
+  const iconEl = document.getElementById('addEmpModalIcon');
+  const btnSave = document.getElementById('btnSaveEmployee');
+
+  if (titleEl) titleEl.textContent = 'Add New Engineering Employee';
+  if (subEl) subEl.textContent = 'Add a team member to the active engineering pool with assignment details';
+  if (iconEl) iconEl.innerHTML = `<i class="fas fa-user-plus text-primary"></i>`;
+  if (btnSave) btnSave.innerHTML = `<i class="fas fa-save"></i> Save Employee`;
+}
+
+async function handleEmployeeSubmit(event) {
+  event.preventDefault();
+
+  const isEdit = !!state.editingEmpId;
+  const btnSave = document.getElementById('btnSaveEmployee');
+  if (btnSave) {
+    btnSave.disabled = true;
+    btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${isEdit ? 'Updating...' : 'Saving...'}`;
+  }
+
+  const getV = id => document.getElementById(id)?.value?.trim() || '';
+
+  const payload = {
+    employeeId: document.getElementById('empIdInput')?.value.trim(),
+    status: document.getElementById('empStatus')?.value || 'Active',
+    firstName: getV('empFirstName'),
+    lastName: getV('empLastName'),
+    trailheadEmail: getV('empTrailheadEmail'),
+    email: getV('empEmail'),
+    gender: document.getElementById('empGender')?.value || 'Not Specified',
+    department: getV('empDepartment'),
+    designation: getV('empDesignation'),
+    practiceShort: document.getElementById('empPractice')?.value || 'Dev',
+    team: getV('empTeam'),
+    reportingTo: getV('empReportingTo') || 'Balaji G',
+
+    account: getV('empAccount'),
+    projectAssignment: getV('empProjectAssignment') || 'Bench / Unassigned',
+    billingStatus: document.getElementById('empBillingStatus')?.value || 'Bench',
+    workplace: document.getElementById('empWorkplace')?.value || 'Offshore',
+    location: document.getElementById('empLocation')?.value || 'Hyderabad',
+    empType: document.getElementById('empType')?.value || 'FTE',
+    contractType: document.getElementById('empContractType')?.value || 'SOW',
+    startDate: getV('empStartDate'),
+    endDate: getV('empEndDate'),
+    calEndDate: getV('empCalEndDate'),
+    budgetHours: document.getElementById('empBudgetHours')?.value ? Number(document.getElementById('empBudgetHours')?.value) : null,
+
+    b5gDOJ: getV('empDOJ'),
+    dor: getV('empDOR'),
+    firstJobDOJ: getV('empFirstJobDOJ'),
+    b5gDOJOld: getV('empDOJOld'),
+    b5gExp: document.getElementById('empB5GExp')?.value ? Number(document.getElementById('empB5GExp')?.value) : null,
+    overallExp: document.getElementById('empTotalExp')?.value ? Number(document.getElementById('empTotalExp')?.value) : null,
+
+    source: getV('empSource'),
+    l1: getV('empL1'),
+    l2: getV('empL2'),
+    l3: getV('empL3'),
+    cycle2324: document.getElementById('empCycle2324')?.value || 'N/A',
+    cycle2425: document.getElementById('empCycle2425')?.value || 'N/A',
+    plcAccess: document.getElementById('empPLCAccess')?.value || 'Y',
+
+    certifications: getV('empCertifications'),
+    keySkills: getV('empSkills'),
+    notes: getV('empNotes'),
+    mappingComments: getV('empMappingComments')
+  };
+
+  try {
+    const url = isEdit ? `/api/employees/${encodeURIComponent(state.editingEmpId)}` : '/api/employees';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || `Failed to ${isEdit ? 'update' : 'add'} employee`);
+    }
+
+    // Success! Update local state
+    if (isEdit) {
+      const idx = state.employees.findIndex(e => e.employeeId.toLowerCase() === state.editingEmpId.toLowerCase());
+      if (idx !== -1) {
+        state.employees[idx] = data.employee;
+      }
+      if (Array.isArray(state.allEmployees)) {
+        const allIdx = state.allEmployees.findIndex(e => e.employeeId.toLowerCase() === state.editingEmpId.toLowerCase());
+        if (allIdx !== -1) {
+          state.allEmployees[allIdx] = data.employee;
+        }
+      }
+    } else {
+      state.employees.push(data.employee);
+      if (Array.isArray(state.allEmployees)) {
+        state.allEmployees.push(data.employee);
+      }
+    }
+    state.stats = data.stats;
+
+    closeAddEmployeeModal();
+    showToast(`${data.employee.fullName} (${data.employee.employeeId}) successfully ${isEdit ? 'updated' : 'added'}!`, 'success');
+
+    updateNavCounters();
+    await applyDrillFilters();
+    if (document.getElementById('page-employees')?.classList.contains('active')) {
+      renderDirectory();
+    }
+    if (document.getElementById('page-matrix')?.classList.contains('active')) {
+      renderUtilizationMatrix();
+    }
+    if (document.getElementById('page-projects')?.classList.contains('active')) {
+      renderProjectsRepo();
+    }
+    if (document.getElementById('page-certs')?.classList.contains('active')) {
+      renderCertificationsHub();
+    }
+    if (document.getElementById('page-dashboard')?.classList.contains('active')) {
+      renderDashboard(state.stats);
+    }
+
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    if (btnSave) {
+      btnSave.disabled = false;
+      btnSave.innerHTML = `<i class="fas fa-save"></i> ${isEdit ? 'Update Profile' : 'Save Employee'}`;
+    }
+  }
+}
+
+// ================= RESOURCE DETAILS MODAL =================
+
+function openResourceDetail(empId) {
+  const eng = state.employees.find(e => e.employeeId.toLowerCase() === empId.toLowerCase());
+  if (!eng) return;
+
+  state.selectedDetailEmpId = eng.employeeId;
+
+  const modal = document.getElementById('resourceDetailModal');
+  if (!modal) return;
+
+  // Header
+  const avatar = document.getElementById('modalEmpAvatar');
+  const name = document.getElementById('modalEmpName');
+
+  if (avatar) avatar.textContent = getInitials(eng.fullName);
+  if (name) name.textContent = eng.fullName;
+
+  // Body content
+  const body = document.getElementById('resourceDetailBody');
+  if (body) {
+    // Render certifications list
+    let certsHtml = '<p class="text-muted" style="font-size:13px;">No certifications recorded yet.</p>';
+    if (Array.isArray(eng.certifications) && eng.certifications.length > 0) {
+      certsHtml = `
+        <div class="cert-pill-list">
+          ${eng.certifications.map(c => `<span class="cert-pill"><i class="fas fa-award"></i> ${escapeHTML(c)}</span>`).join('')}
+        </div>
+      `;
+    }
+
+    // Render timeline strip (Aug-25 to Nov-26) only if employee has billing overview data
+    let timelineHtml = '';
+    const timelineMonths = (state.months || []).filter(m => m.toLowerCase() !== 'notes');
+    const hasTimeline = eng.monthlyTimeline && Object.keys(eng.monthlyTimeline).length > 0;
+    if (hasTimeline && timelineMonths.length > 0) {
+      timelineHtml = `
+        <div class="detail-section-title" style="margin-top: 20px;"><i class="fas fa-calendar-alt text-primary"></i> 16-Month Allocation Timeline (Aug-25 to Nov-26)</div>
+        <div class="timeline-strip">
+          ${timelineMonths.map(m => {
+            const code = eng.monthlyTimeline[m] || '0';
+            const pillClass = getTimelineCodeClass(code);
+            return `
+              <div class="timeline-strip-item">
+                <span class="timeline-strip-month">${m}</span>
+                <span class="matrix-cell-code ${pillClass}">${code}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="detail-grid-2">
+        <div class="detail-row">Employee ID: <strong>${escapeHTML(eng.employeeId)}</strong></div>
+        <div class="detail-row">Email: <strong>${escapeHTML(eng.email)}</strong>${eng.trailheadEmail && eng.trailheadEmail !== eng.email ? `<br><small style="color:var(--primary); font-size:11px;">Trailhead: ${escapeHTML(eng.trailheadEmail)}</small>` : ''}</div>
+        <div class="detail-row">Designation: <strong>${escapeHTML(eng.designation)}</strong></div>
+        <div class="detail-row">Reporting To: <strong>${escapeHTML(eng.reportingTo || 'Engineering Leadership')}</strong></div>
+        <div class="detail-row">Account &amp; Project: <strong>${escapeHTML(eng.account || 'Internal')} / ${escapeHTML(eng.projectAssignment)}</strong></div>
+        <div class="detail-row">Type &amp; Workplace: <strong>${escapeHTML(eng.empType || 'FTE')}${eng.contractType ? ` (${escapeHTML(eng.contractType)})` : ''} • ${escapeHTML(eng.workplace)} (${escapeHTML(eng.location)})</strong></div>
+        <div class="detail-row">Billing Status: <strong>${escapeHTML(eng.billingStatus)}</strong></div>
+        <div class="detail-row">Date of Joining: <strong>${escapeHTML(eng.b5gDOJ || 'N/A')}</strong>${eng.dor ? ` (DOR: <strong style="color:var(--danger);">${escapeHTML(eng.dor)}</strong>)` : ''}</div>
+        <div class="detail-row">Total Exp: <strong>${escapeHTML(eng.overallExp || 'N/A')} Yrs</strong> (B5G: ${escapeHTML(eng.b5gExp || 'N/A')} Yrs)</div>
+        <div class="detail-row">Source: <strong>${escapeHTML(eng.source || 'Direct')}</strong></div>
+        ${(eng.l1 || eng.l2 || eng.l3) ? `
+        <div class="detail-row" style="grid-column: span 2;">Evaluation Panel: <strong>${[eng.l1 ? `L1: ${eng.l1}` : '', eng.l2 ? `L2: ${eng.l2}` : '', eng.l3 ? `L3: ${eng.l3}` : ''].filter(Boolean).join(' • ')}</strong></div>
+        ` : ''}
+        ${(eng.startDate || eng.endDate || eng.calEndDate || eng.budgetHours) ? `
+        <div class="detail-row" style="grid-column: span 2;">Project Dates &amp; Budget: <strong>${eng.startDate || 'N/A'} &rarr; ${eng.calEndDate || eng.endDate || 'N/A'}${eng.budgetHours ? ` (${eng.budgetHours} hrs)` : ''}</strong></div>
+        ` : ''}
+      </div>
+
+      <div class="detail-section-title"><i class="fas fa-award text-warning"></i> Salesforce Certifications (${eng.certCount || 0})</div>
+      ${certsHtml}
+
+      ${timelineHtml}
+
+      ${eng.keySkills ? `
+        <div class="detail-section-title" style="margin-top: 20px;"><i class="fas fa-code text-success"></i> Key Skills & Tech Stack</div>
+        <p style="font-size:13.5px; background:var(--neutral-50); padding:10px 14px; border-radius:var(--radius-md); border:1px solid var(--neutral-200);">${escapeHTML(eng.keySkills)}</p>
+      ` : ''}
+
+      ${eng.notes && eng.notes !== '0' ? `
+        <div class="detail-section-title" style="margin-top: 16px;"><i class="fas fa-sticky-note text-neutral"></i> Project & Manager Notes</div>
+        <p style="font-size:13px; color:var(--neutral-600);">${escapeHTML(eng.notes)}</p>
+      ` : ''}
+    `;
+  }
+
+  modal.classList.add('active');
+}
+
+function closeResourceDetailModal() {
+  const modal = document.getElementById('resourceDetailModal');
+  if (modal) modal.classList.remove('active', 'open');
+}
+
+// ================= PAGE 2: ENGINEERING DIRECTORY =================
+
+function renderDirectory() {
+  applyDirectoryFilters();
+}
+
+function applyDirectoryFilters() {
+  const search = (document.getElementById('dirSearch')?.value || '').toLowerCase().trim();
+  const practice = document.getElementById('dirFilterPractice')?.value || 'All';
+  const location = document.getElementById('dirFilterLocation')?.value || 'All';
+  const workplace = document.getElementById('dirFilterWorkplace')?.value || 'All';
+  const billing = document.getElementById('dirFilterBilling')?.value || 'All';
+
+  let list = state.employees.filter(e => !isLeadershipMember(e));
+
+  if (search) {
+    list = list.filter(eng => {
+      const skillsStr = Array.isArray(eng.keySkills) ? eng.keySkills.join(' ') : (eng.keySkills || '');
+      const searchTarget = [
+        eng.fullName || '',
+        eng.employeeId || '',
+        eng.practice || '',
+        eng.practiceShort || '',
+        eng.location || '',
+        eng.workplace || '',
+        eng.projectAssignment || '',
+        eng.billingStatus || '',
+        eng.designation || '',
+        skillsStr
+      ].join(' ');
+      return matchMultiQuery(searchTarget, search);
+    });
+  }
+
+  if (practice !== 'All') list = list.filter(e => e.practiceShort === practice);
+  if (location !== 'All') list = list.filter(e => e.location === location);
+  if (workplace !== 'All') list = list.filter(e => e.workplace === workplace);
+  if (billing !== 'All') list = list.filter(e => e.billingStatus === billing);
+
+  const tbody = document.getElementById('directoryTableBody');
+  if (!tbody) return;
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 30px;">No engineers found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(eng => {
+    const billingBadgeClass = getBillingBadgeClass(eng.billingStatus);
+    return `
+      <tr>
+        <td>
+          <div class="user-cell" onclick="openResourceDetail('${eng.employeeId}')" style="cursor: pointer;">
+            <div class="user-cell-meta">
+              <span class="user-cell-name">${escapeHTML(eng.fullName)}</span>
+              <span class="user-cell-id">${escapeHTML(eng.employeeId)}</span>
+            </div>
+          </div>
+        </td>
+        <td><strong>${escapeHTML(eng.designation)}</strong></td>
+        <td><span class="badge badge-delivery">${escapeHTML(eng.practice)}</span></td>
+        <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHTML(eng.location)}</span></td>
+        <td>${escapeHTML(eng.overallExp || 'N/A')} Yrs</td>
+        <td><span class="project-pill"><i class="fas fa-cube text-primary"></i> ${escapeHTML(eng.projectAssignment)}</span></td>
+        <td><span class="badge ${billingBadgeClass}">${escapeHTML(eng.billingStatus)}</span></td>
+        <td>
+          ${eng.certCount > 0 ? `<span class="badge badge-active"><i class="fas fa-award"></i> ${eng.certCount}</span>` : '<span class="text-muted">0</span>'}
+        </td>
+        <td style="text-align: right;">
+          <div style="display: inline-flex; gap: 4px; justify-content: flex-end;">
+            <button class="btn btn-xs btn-outline" onclick="openResourceDetail('${eng.employeeId}')" title="View details">
+              <i class="fas fa-eye"></i> View
+            </button>
+            <button class="btn btn-xs btn-outline" onclick="openEditEmployeeModal('${eng.employeeId}')" title="Edit employee">
+              <i class="fas fa-edit text-primary"></i> Edit
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ================= PAGE 3: UTILIZATION MATRIX =================
+
+function renderMatrix() {
+  const headerRow = document.getElementById('matrixHeaderRow');
+  const tbody = document.getElementById('matrixTableBody');
+  if (!headerRow || !tbody) return;
+
+  const months = (state.months || []).filter(m => m.toLowerCase() !== 'notes');
+
+  // Render month header columns if not already rendered
+  if (headerRow.children.length <= 5 && months.length > 0) {
+    while (headerRow.children.length > 5) {
+      headerRow.removeChild(headerRow.lastChild);
+    }
+    months.forEach(m => {
+      const th = document.createElement('th');
+      th.className = 'matrix-th-month';
+      th.textContent = m;
+      headerRow.appendChild(th);
+    });
+  }
+
+  filterMatrixTable();
+}
+
+function toggleMatrixHoursView(checked) {
+  state.matrixShowHours = !!checked;
+  filterMatrixTable();
+}
+
+function formatMatrixHours(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  return Number.isInteger(num) ? `${num}h` : `${Number(num.toFixed(2))}h`;
+}
+
+function onMatrixStatusFilterChange(val) {
+  state.matrixStatusFilter = val;
+  filterMatrixTable();
+}
+
+function filterMatrixTable() {
+  const matrixInput = document.getElementById('matrixSearch');
+  const globalInput = document.getElementById('globalSearch');
+  
+  let query = '';
+  if (matrixInput && matrixInput.value) {
+    query = matrixInput.value.trim();
+  } else if (globalInput && globalInput.value) {
+    query = globalInput.value.trim();
+    if (matrixInput) matrixInput.value = query;
+  }
+
+  const tbody = document.getElementById('matrixTableBody');
+  const subEl = document.getElementById('matrixMemberCountSub');
+  const toggleEl = document.getElementById('matrixHoursToggle');
+  if (!tbody) return;
+
+  if (toggleEl && toggleEl.checked !== state.matrixShowHours) {
+    toggleEl.checked = state.matrixShowHours;
+  }
+
+  const statusFilter = state.matrixStatusFilter || document.getElementById('matrixStatusFilter')?.value || 'Active';
+  const pool = (state.allEngineeringTeam && state.allEngineeringTeam.length > 0)
+    ? state.allEngineeringTeam
+    : state.employees;
+
+  let baseList = pool.filter(e => !isLeadershipMember(e));
+  if (statusFilter === 'Active') {
+    baseList = baseList.filter(e => e.isActive);
+  } else if (statusFilter === 'In-Active') {
+    baseList = baseList.filter(e => !e.isActive);
+  }
+
+  let list = baseList;
+  if (query) {
+    list = baseList.filter(eng => {
+      const skillsStr = Array.isArray(eng.keySkills) ? eng.keySkills.join(' ') : (eng.keySkills || '');
+      const certsStr = Array.isArray(eng.certifications)
+        ? eng.certifications.map(c => typeof c === 'string' ? c : (c.name || '')).join(' ')
+        : (eng.certifications || '');
+      const timelineCodes = eng.monthlyTimeline ? Object.values(eng.monthlyTimeline).join(' ') : '';
+      
+      const searchableText = [
+        eng.fullName || '',
+        eng.employeeId || '',
+        eng.practice || '',
+        eng.practiceShort || '',
+        eng.location || '',
+        eng.workplace || '',
+        eng.projectAssignment || '',
+        eng.billingStatus || '',
+        eng.designation || '',
+        eng.role || '',
+        eng.primarySkill || '',
+        skillsStr,
+        certsStr,
+        timelineCodes
+      ].join(' ');
+
+      return matchMultiQuery(searchableText, query);
+    });
+  }
+
+  if (subEl) {
+    const modeLabel = state.matrixShowHours ? ' • Showing Jan–May Summary Hours where applicable' : '';
+    const poolName = statusFilter === 'Active'
+      ? 'Active Engineering'
+      : (statusFilter === 'In-Active' ? 'In-Active Engineering' : 'Engineering Team (Active & In-Active)');
+    subEl.textContent = query
+      ? `${list.length} of ${baseList.length} ${poolName} Members${modeLabel}`
+      : `${baseList.length} ${poolName} Members${modeLabel}`;
+  }
+
+  const months = (state.months || []).filter(m => m.toLowerCase() !== 'notes');
+
+  if (list.length === 0) {
+    const colCount = 5 + (months ? months.length : 16);
+    tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; padding: 36px; color: var(--neutral-500);"><i class="fas fa-search" style="font-size: 22px; margin-bottom: 8px; display: block; opacity: 0.4;"></i>No active engineers matching "<strong>${escapeHTML(query)}</strong>"</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(eng => {
+    const monthCells = months.map(m => {
+      const code = (eng.monthlyTimeline && eng.monthlyTimeline[m]) || '0';
+      const pillClass = getTimelineCodeClass(code);
+      const rawHours = eng.monthlyHours && eng.monthlyHours[m];
+      const hoursLabel = state.matrixShowHours ? formatMatrixHours(rawHours) : '';
+      const displayVal = hoursLabel || code;
+      const cellClass = hoursLabel ? `matrix-cell-code ${pillClass} matrix-cell-hours` : `matrix-cell-code ${pillClass}`;
+      const tooltip = hoursLabel ? `${escapeHTML(code)} • ${hoursLabel} logged` : escapeHTML(code);
+      return `<td class="matrix-td-month"><span class="${cellClass}" title="${tooltip}">${escapeHTML(displayVal)}</span></td>`;
+    }).join('');
+
+    const notesText = (eng.notes && eng.notes !== '0') ? eng.notes : '';
+
+    return `
+      <tr>
+        <td class="matrix-sticky-col matrix-td-eng">
+          <div class="user-cell" onclick="openResourceDetail('${eng.employeeId}')" style="cursor: pointer;">
+            <div class="user-cell-meta">
+              <span class="user-cell-name">${escapeHTML(eng.fullName)}</span>
+              <span class="user-cell-id">${escapeHTML(eng.employeeId)}</span>
+            </div>
+          </div>
+        </td>
+        <td class="matrix-td-practice"><span class="badge badge-delivery">${escapeHTML(eng.practiceShort)}</span></td>
+        <td class="matrix-td-loc">${escapeHTML(eng.location)}</td>
+        <td class="matrix-td-proj" title="${escapeHTML(eng.projectAssignment)}">
+          <span class="project-pill">${escapeHTML(eng.projectAssignment.length > 18 ? eng.projectAssignment.slice(0, 18) + '...' : eng.projectAssignment)}</span>
+        </td>
+        <td class="matrix-td-notes" title="${escapeHTML(notesText)}">
+          ${notesText ? `<div class="matrix-notes-val">${escapeHTML(notesText)}</div>` : '<span class="text-muted">—</span>'}
+        </td>
+        ${monthCells}
+      </tr>
+    `;
+  }).join('');
+}
+
+// ================= PAGE 4: PROJECTS REPOSITORY =================
+
+function renderProjects() {
+  renderProjectResourceChart();
+  applyProjectFilters();
+}
+
+/**
+ * Normalizes an engineer's projectAssignment string into standard { account, project }
+ * aligned with the Projects Repository catalog.
+ */
+function resolveEmployeeProjectAccount(emp) {
+  if (emp.account && emp.projectAssignment && emp.account !== 'Bench' && emp.projectAssignment !== 'Bench / Unassigned' && !emp.projectAssignment.toLowerCase().includes('bench')) {
+    return { account: emp.account.trim(), project: emp.projectAssignment.replace(/\r?\n/g, ' ').trim() };
+  }
+  const pa = (emp.projectAssignment || '').replace(/\r?\n/g, ' ').trim().toLowerCase();
+  
+  if (pa.includes('pgim')) return { account: 'PGIM', project: 'PGIM' };
+  if (pa.includes('axis bank')) return { account: 'Salesforce', project: 'Axis Bank' };
+  if (pa.includes('ajg')) return { account: 'Salesforce', project: 'AJG' };
+  if (pa.includes('centene')) return { account: 'Salesforce', project: 'Centene' };
+  if (pa.includes('veeam')) return { account: 'Salesforce', project: 'Veeam' };
+  if (pa.includes('manulife')) return { account: 'Cognizant', project: 'Manulife - GA' };
+  if (pa.includes('canada life') || pa.includes('canadalife')) return { account: 'Cognizant', project: 'CanadaLife' };
+  if (pa.includes('natixis')) return { account: 'Natixis', project: 'Natixis' };
+  if (pa.includes('cynergy') || pa.includes('cynegry') || pa.includes('zensar')) return { account: 'Zensar', project: 'Cynegry' };
+  if (pa.includes('oregon') || pa.includes('luwa')) return { account: 'Oregon', project: 'Oregon' };
+  if (pa.includes('orthotech')) return { account: 'OrthoTech', project: 'OrthoTech' };
+  if (pa.includes('blue gamma')) return { account: 'Blue Gamma', project: 'Blue Gamma' };
+  if (pa.includes('sf')) return { account: 'Salesforce', project: 'SF' };
+  
+  return { account: 'Bench', project: 'Bench / Unassigned' };
+}
+
+/**
+ * Renders the Summary Chart on Projects Repository:
+ * Shows mapped vs. billed resource counts across accounts & projects with Chart.js.
+ */
+function renderProjectResourceChart() {
+  const canvas = document.getElementById('projectResourceChart');
+  if (!canvas) return;
+
+  const mode = state.projectChartGrouping || 'project';
+  const deliveryEngs = state.employees.filter(e => !isLeadershipMember(e));
+
+  const projMap = {};
+  const accMap = {};
+  let totalBilled = 0;
+  let totalMapped = 0;
+  let totalBench = 0;
+
+  deliveryEngs.forEach(e => {
+    const { account, project } = resolveEmployeeProjectAccount(e);
+    const status = (e.billingStatus || '').toLowerCase();
+
+    if (!projMap[project]) {
+      projMap[project] = { name: project, parentAccount: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
+    }
+    if (!accMap[account]) {
+      accMap[account] = { name: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
+    }
+
+    if (status === 'billed') {
+      projMap[project].billed++;
+      accMap[account].billed++;
+      totalBilled++;
+    } else if (status === 'mapped') {
+      projMap[project].mapped++;
+      accMap[account].mapped++;
+      totalMapped++;
+    } else {
+      projMap[project].bench++;
+      accMap[account].bench++;
+      totalBench++;
+    }
+
+    projMap[project].total++;
+    accMap[account].total++;
+    projMap[project].people.push({ name: e.fullName, status: e.billingStatus });
+    accMap[account].people.push({ name: e.fullName, status: e.billingStatus, project });
+  });
+
+  // Update KPI counters
+  const billedEl = document.getElementById('projChartBilledCount');
+  const mappedEl = document.getElementById('projChartMappedCount');
+  const benchEl = document.getElementById('projChartBenchCount');
+  if (billedEl) billedEl.textContent = totalBilled;
+  if (mappedEl) mappedEl.textContent = totalMapped;
+  if (benchEl) benchEl.textContent = totalBench;
+
+  // Active, review and closed projects badge update
+  const activeCountEl = document.getElementById('projActiveCount');
+  const reviewCountEl = document.getElementById('projReviewCount');
+  const closedCountEl = document.getElementById('projClosedCount');
+  const totalCountEl = document.getElementById('projTotalCount');
+  const activeProjectsCount = state.projects.filter(p => (p.status || '').toLowerCase() === 'active').length;
+  const reviewProjectsCount = state.projects.filter(p => (p.status || '').toLowerCase() === 'review').length;
+  const closedProjectsCount = state.projects.filter(p => (p.status || '').toLowerCase() === 'closed').length;
+  if (activeCountEl) activeCountEl.textContent = `${activeProjectsCount} Active Projects`;
+  if (reviewCountEl) reviewCountEl.innerHTML = `<i class="fas fa-clock"></i> ${reviewProjectsCount} Needs Review`;
+  if (closedCountEl) closedCountEl.textContent = `${closedProjectsCount} Closed`;
+  if (totalCountEl) totalCountEl.textContent = `${state.projects.length} Total Pairs`;
+
+  // Choose dataset items
+  const items = mode === 'account' ? Object.values(accMap) : Object.values(projMap);
+  items.sort((a, b) => (b.billed + b.mapped) - (a.billed + a.mapped) || b.total - a.total);
+
+  const labels = items.map(it => it.name);
+  const billedData = items.map(it => it.billed);
+  const mappedData = items.map(it => it.mapped);
+  const benchData = items.map(it => it.bench);
+
+  if (state.charts.projectResource) {
+    state.charts.projectResource.destroy();
+  }
+
+  const ctx = canvas.getContext('2d');
+  state.charts.projectResource = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Billed',
+          data: billedData,
+          backgroundColor: '#10b981',
+          hoverBackgroundColor: '#059669',
+          borderRadius: 4,
+          barPercentage: 0.72,
+          categoryPercentage: 0.8
+        },
+        {
+          label: 'Mapped',
+          data: mappedData,
+          backgroundColor: '#8b5cf6',
+          hoverBackgroundColor: '#7c3aed',
+          borderRadius: 4,
+          barPercentage: 0.72,
+          categoryPercentage: 0.8
+        },
+        {
+          label: 'Bench',
+          data: benchData,
+          backgroundColor: '#f87171',
+          hoverBackgroundColor: '#ef4444',
+          borderRadius: 4,
+          barPercentage: 0.72,
+          categoryPercentage: 0.8
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          stacked: true,
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1,
+            color: '#64748b',
+            font: { family: 'Plus Jakarta Sans', size: 10, weight: 600 }
+          },
+          grid: {
+            color: '#f1f5f9'
+          }
+        },
+        y: {
+          stacked: true,
+          ticks: {
+            color: '#334155',
+            font: { family: 'Plus Jakarta Sans', size: 11, weight: 600 }
+          },
+          grid: {
+            display: false
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: {
+            boxWidth: 12,
+            boxHeight: 12,
+            usePointStyle: true,
+            pointStyle: 'circle',
+            font: { family: 'Plus Jakarta Sans', size: 11, weight: 600 },
+            color: '#475569'
+          }
+        },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: 700 },
+          bodyFont: { family: 'Plus Jakarta Sans', size: 11 },
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: {
+            footer: (tooltipItems) => {
+              const idx = tooltipItems[0].dataIndex;
+              const it = items[idx];
+              if (!it || !it.people || it.people.length === 0) return '';
+              const names = it.people.map(p => p.name).slice(0, 6).join(', ');
+              const more = it.people.length > 6 ? ` +${it.people.length - 6} more` : '';
+              return `Team (${it.total}): ${names}${more}`;
+            }
+          }
+        }
+      },
+      onClick: (evt, elements) => {
+        if (!elements || elements.length === 0) return;
+        const idx = elements[0].index;
+        const clickedLabel = labels[idx];
+        if (clickedLabel) {
+          filterProjectsByChart(clickedLabel);
+        }
+      }
+    }
+  });
+}
+
+function setProjectChartGrouping(mode) {
+  state.projectChartGrouping = mode;
+  const btnProj = document.getElementById('btnChartModeProject');
+  const btnAcc = document.getElementById('btnChartModeAccount');
+  if (btnProj) btnProj.classList.toggle('active', mode === 'project');
+  if (btnAcc) btnAcc.classList.toggle('active', mode === 'account');
+  renderProjectResourceChart();
+}
+
+function toggleProjectChartCollapse() {
+  const card = document.getElementById('projectSummaryChartCard');
+  const icon = document.getElementById('chartCollapseIcon');
+  if (!card) return;
+  const isCollapsed = card.classList.toggle('collapsed');
+  state.projectChartCollapsed = isCollapsed;
+  if (icon) {
+    icon.className = isCollapsed ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+  }
+}
+
+function filterProjectsByChart(label) {
+  const searchInput = document.getElementById('projSearch');
+  const filterPill = document.getElementById('chartActiveFilterPill');
+  const filterName = document.getElementById('chartFilterName');
+
+  const cleanLabel = label.replace(/\s*\/\s*Unassigned/i, '').replace(/\s*Platform/i, '').trim();
+
+  if (searchInput) {
+    searchInput.value = cleanLabel;
+  }
+  if (filterPill && filterName) {
+    filterName.textContent = label;
+    filterPill.style.display = 'inline-flex';
+  }
+  applyProjectFilters();
+}
+
+function clearProjectChartFilter() {
+  const searchInput = document.getElementById('projSearch');
+  const filterPill = document.getElementById('chartActiveFilterPill');
+  if (searchInput) searchInput.value = '';
+  if (filterPill) filterPill.style.display = 'none';
+  applyProjectFilters();
+}
+
+function applyProjectFilters() {
+  const search = (document.getElementById('projSearch')?.value || '').toLowerCase().trim();
+  const status = document.getElementById('projFilterStatus')?.value || 'All';
+  const group = document.getElementById('projFilterGroup')?.value || 'All';
+  const type = document.getElementById('projFilterType')?.value || 'All';
+
+  let list = [...state.projects];
+
+  if (search) {
+    list = list.filter(p => {
+      const searchTarget = [
+        p.projectName || '',
+        p.account || '',
+        p.projectManager || '',
+        p.billingGroup || '',
+        p.billingType || '',
+        p.keyContacts || '',
+        p.remarks || ''
+      ].join(' ');
+      return matchMultiQuery(searchTarget, search);
+    });
+  }
+
+  if (status !== 'All') list = list.filter(p => (p.status || '').toLowerCase() === status.toLowerCase());
+  if (group !== 'All') list = list.filter(p => (p.billingGroup || '').toLowerCase() === group.toLowerCase());
+  if (type !== 'All') list = list.filter(p => (p.billingType || '').toLowerCase() === type.toLowerCase());
+
+  const tbody = document.getElementById('projectsTableBody');
+  if (!tbody) return;
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 30px;">No projects found matching current criteria.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(p => {
+    const st = (p.status || '').toLowerCase();
+    let statusBadge = `<span class="badge badge-active"><i class="fas fa-check-circle"></i> Active</span>`;
+    if (st === 'review') {
+      statusBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d;"><i class="fas fa-clock"></i> Review</span>`;
+    } else if (st === 'closed') {
+      statusBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;"><i class="fas fa-archive"></i> Closed</span>`;
+    }
+
+    const fteVal = p.fteCount || 0;
+    const consVal = p.consultantCount || 0;
+    const totalVal = p.totalHeadcount || (fteVal + consVal);
+    const contractType = p.contractType ? `<span class="badge" style="background:#f1f5f9; color:#334155; font-weight:600;">${escapeHTML(p.contractType)}</span>` : '<span class="text-muted">&mdash;</span>';
+    const datesStr = (p.startDate || p.calEndDate)
+      ? `<span style="font-size:12px; white-space:nowrap;">${p.startDate || 'TBD'} &rarr; ${p.calEndDate || p.endDate || 'TBD'}</span>`
+      : '<span class="text-muted">Ongoing</span>';
+    const remarks = p.notes || p.remarks || p.valueAdd || (p.resources && p.resources[0]?.comments) || '';
+    const isReview = st === 'review';
+
+    return `
+      <tr>
+        <td><strong>${escapeHTML(p.account)}</strong></td>
+        <td><span class="project-pill"><i class="fas fa-folder text-primary"></i> ${escapeHTML(p.projectName)}</span></td>
+        <td>${statusBadge}</td>
+        <td>${contractType}</td>
+        <td>${datesStr}</td>
+        <td><span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:600;" title="${fteVal} FTEs, ${consVal} Consultants">${totalVal} (${fteVal}F / ${consVal}C)</span></td>
+        <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHTML(p.billingGroup)}</span></td>
+        <td>${escapeHTML(p.billingType)}</td>
+        <td>${escapeHTML(p.projectManager || 'Balaji G / Rajesh Vedula')}</td>
+        <td><span style="font-size:12px; color:var(--neutral-600);">${remarks ? escapeHTML(remarks) : '<span class="text-muted">&mdash;</span>'}</span></td>
+        <td style="text-align: right;">
+          <button type="button" class="btn btn-xs ${isReview ? 'btn-primary' : 'btn-outline'}" onclick="openProjectReviewModal('${p.id}')" title="Review or edit project status and notes">
+            <i class="fas fa-tasks"></i> Review
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ================= PROJECT REVIEW MODAL =================
+
+function openProjectReviewModal(projId) {
+  const p = state.projects.find(x => x.id.toLowerCase() === projId.toLowerCase());
+  if (!p) return;
+
+  state.reviewingProjId = p.id;
+  const modal = document.getElementById('projectReviewModal');
+  if (!modal) return;
+
+  const setT = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val || '—';
+  };
+
+  setT('reviewProjAccount', p.account);
+  setT('reviewProjName', p.projectName);
+  setT('reviewProjTimeline', `${p.startDate || 'TBD'} → ${p.calEndDate || p.endDate || 'TBD'}`);
+  setT('reviewProjHeadcount', `${p.totalHeadcount || (p.fteCount + p.consultantCount)} Resources (${p.fteCount || 0} FTE, ${p.consultantCount || 0} Consultants)`);
+
+  const idInput = document.getElementById('reviewProjId');
+  if (idInput) idInput.value = p.id;
+
+  const statusSelect = document.getElementById('reviewProjStatus');
+  if (statusSelect) {
+    const curStatus = (p.status || 'Active').toLowerCase();
+    if (curStatus === 'closed') statusSelect.value = 'Closed';
+    else if (curStatus === 'review') statusSelect.value = 'Review';
+    else statusSelect.value = 'Active';
+  }
+
+  const remarksInput = document.getElementById('reviewProjRemarks');
+  if (remarksInput) {
+    remarksInput.value = p.notes || p.remarks || '';
+  }
+
+  modal.classList.add('active');
+  if (remarksInput) remarksInput.focus();
+}
+
+function closeProjectReviewModal() {
+  const modal = document.getElementById('projectReviewModal');
+  if (modal) modal.classList.remove('active', 'open');
+  state.reviewingProjId = null;
+}
+
+async function handleProjectReviewSubmit(event) {
+  event.preventDefault();
+  if (!state.reviewingProjId) return;
+
+  const btnSave = document.getElementById('btnSaveProjectReview');
+  if (btnSave) {
+    btnSave.disabled = true;
+    btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
+  }
+
+  const projId = state.reviewingProjId;
+  const newStatus = document.getElementById('reviewProjStatus')?.value || 'Active';
+  const newRemarks = (document.getElementById('reviewProjRemarks')?.value || '').trim();
+
+  try {
+    const res = await fetch(`/api/projects/${encodeURIComponent(projId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: newStatus,
+        remarks: newRemarks,
+        notes: newRemarks
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to update project status');
+    }
+
+    // Update local state
+    const idx = state.projects.findIndex(p => p.id.toLowerCase() === projId.toLowerCase());
+    if (idx !== -1) {
+      state.projects[idx] = data.project;
+    }
+
+    closeProjectReviewModal();
+    showToast(`Project "${data.project.projectName}" updated to ${newStatus}!`, 'success');
+
+    // Re-render projects view and counters
+    renderProjects();
+    updateNavCounters();
+
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    if (btnSave) {
+      btnSave.disabled = false;
+      btnSave.innerHTML = `<i class="fas fa-save"></i> Save Project Status`;
+    }
+  }
+}
+
+// ================= PAGE 5: CERTIFICATIONS HUB =================
+
+function renderCertificationsHub() {
+  const showcase = document.getElementById('certShowcaseGrid');
+  if (showcase && state.stats && state.stats.certTrackCounts) {
+    const tracks = state.stats.certTrackCounts;
+    const trackConfig = [
+      { name: 'Developer Track', count: tracks['Developer'] || 90, icon: 'fa-code', color: '#4338ca', bg: '#e0e7ff' },
+      { name: 'Administrator Track', count: tracks['Administrator'] || 61, icon: 'fa-user-gear', color: '#059669', bg: '#d1fae5' },
+      { name: 'Architect Track', count: (tracks['Architect'] || 0) + (tracks['Domain Architect'] || 0) + (tracks['Architect - Specialization'] || 0) || 45, icon: 'fa-sitemap', color: '#7c3aed', bg: '#ede9fe' },
+      { name: 'Automation & OmniStudio', count: tracks['Automation'] || 39, icon: 'fa-bolt', color: '#0284c7', bg: '#e0f2fe' },
+      { name: 'Cloud Specialist', count: tracks['Cloud'] || 36, icon: 'fa-cloud', color: '#d97706', bg: '#fef3c7' },
+      { name: 'Agentforce & AI', count: tracks['Agentforce'] || 33, icon: 'fa-robot', color: '#dc2626', bg: '#fee2e2' },
+      { name: 'Consultant Track', count: tracks['Consultant'] || 20, icon: 'fa-lightbulb', color: '#0891b2', bg: '#cffafe' },
+      { name: 'Industry & Financial Services', count: tracks['Industry'] || 18, icon: 'fa-landmark', color: '#4b5563', bg: '#f3f4f6' }
+    ];
+
+    showcase.innerHTML = trackConfig.map(t => `
+      <div class="cert-track-card" onclick="filterCertTableByTrack('${t.name}')">
+        <div class="cert-track-icon" style="background:${t.bg}; color:${t.color};">
+          <i class="fas ${t.icon}"></i>
+        </div>
+        <div>
+          <div class="cert-track-title">${t.name}</div>
+          <div class="cert-track-count"><strong>${t.count}</strong> Credentials Held</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  filterCertTable();
+}
+
+function filterCertTable() {
+  const search = (document.getElementById('certSearchInput')?.value || '').toLowerCase().trim();
+  const tbody = document.getElementById('certTableBody');
+  if (!tbody) return;
+
+  let list = state.employees.filter(e => e.certCount > 0);
+
+  if (search) {
+    list = list.filter(e =>
+      (e.fullName && e.fullName.toLowerCase().includes(search)) ||
+      (e.keySkills && e.keySkills.toLowerCase().includes(search)) ||
+      (e.certifications && e.certifications.some(c => c.toLowerCase().includes(search)))
+    );
+  }
+
+  tbody.innerHTML = list.map(eng => {
+    return `
+      <tr>
+        <td>
+          <div class="user-cell" onclick="openResourceDetail('${eng.employeeId}')" style="cursor: pointer;">
+            <div class="user-avatar-sm">${getInitials(eng.fullName)}</div>
+            <div class="user-cell-meta">
+              <span class="user-cell-name">${escapeHTML(eng.fullName)}</span>
+              <span class="user-cell-id">${escapeHTML(eng.employeeId)}</span>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge badge-delivery">${escapeHTML(eng.practiceShort)}</span></td>
+        <td>${escapeHTML(eng.location)}</td>
+        <td><span class="badge badge-active"><i class="fas fa-award"></i> ${eng.certCount}</span></td>
+        <td>
+          <div class="cert-pill-list">
+            ${(eng.certifications || []).slice(0, 4).map(c => `<span class="cert-pill">${escapeHTML(c)}</span>`).join('')}
+            ${eng.certifications.length > 4 ? `<span class="badge">+${eng.certifications.length - 4} more</span>` : ''}
+          </div>
+        </td>
+        <td><span style="font-size:12.5px; color:var(--neutral-600);">${escapeHTML(eng.keySkills || 'N/A')}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterCertTableByTrack(trackName) {
+  const input = document.getElementById('certSearchInput');
+  if (!input) return;
+
+  const keyword = trackName.split(' ')[0];
+  input.value = keyword;
+  filterCertTable();
+  const table = document.getElementById('certTable');
+  if (table) table.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ================= UTILITY HELPERS =================
+
+function getInitials(name) {
+  if (!name) return 'B5';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function getBillingBadgeClass(status) {
+  const s = (status || '').toLowerCase();
+  if (s === 'billed') return 'badge-billed';
+  if (s === 'mapped') return 'badge-mapped';
+  if (s === 'bench') return 'badge-bench';
+  if (s === 'leadership') return 'badge-delivery';
+  return 'badge';
+}
+
+function getTimelineCodeClass(code) {
+  const c = (code || '').trim().toUpperCase();
+  if (c === 'B') return 'code-b';
+  if (c === 'BH') return 'code-bh';
+  if (c === 'BA') return 'code-ba';
+  if (c === 'PB') return 'code-pb';
+  if (c === 'M') return 'code-m';
+  if (c === 'AD') return 'code-ad';
+  if (c === 'BG') return 'code-bg';
+  if (c === 'BGS') return 'code-bgs';
+  if (c === 'I') return 'code-i';
+  if (c === 'N/A' || c === 'NA' || c === 'EXIT') return 'code-na';
+  return 'code-0';
+}
+
+function escapeHTML(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i>
+    <span>${escapeHTML(message)}</span>
+  `;
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// ================= PAGE 6: HIRING & RECRUITMENT PIPELINE =================
+
+const defaultHiringData = {
+  meta: {
+    lastUpdated: 'Nov 19th 2026',
+    hiringManager: 'Rajesh Vedula',
+    totalOpenPositions: 9,
+    totalSubmissions: 69,
+    totalL1Schedules: 62,
+    totalL1Selects: 18,
+    totalL1Pending: 5,
+    totalL2Schedules: 17,
+    totalL2Selects: 6,
+    totalL2Hold: 0,
+    totalL2Pending: 1,
+    totalL3Schedules: 6,
+    totalL3Selects: 6,
+    totalL3Hold: 2,
+    totalL3Pending: 0,
+    totalOffered: 4,
+    totalDropouts: 3,
+    totalJoined: 2
+  },
+  requisitions: [
+    {
+      id: 'REQ-001',
+      title: 'Sr Salesforce Engineer',
+      hiringManager: 'Rajesh',
+      openDate: 'Oct 15th 2026',
+      positions: 5,
+      submissions: 44,
+      l1: { scheduled: 39, selects: 12, yetToSchedule: 2, hold: 0 },
+      l2: { scheduled: 13, selects: 6, hold: 0, pendingSchedule: 0 },
+      l3: { scheduled: 6, selects: 4, hold: 2, pendingSchedule: 0 },
+      offered: 2,
+      dropouts: 2,
+      joined: 1,
+      comment: "Yogesh: L1 interview feedback awaited. Karthiyan: L1 scheduled for 03 Dec. Pavan: L1 scheduled for 24 Nov. Venkata Chalam: L2 F2F scheduled for 24 Nov. Anji Reddy: L2 scheduled for 26 Nov. Naveen: L2 scheduled for 27 Nov. Riya: Final Select; offer to be rolled out. Tejaswi: Candidate currently on hold. Sai Chaitanya (L3 Selected): Declined offer after accepting Salesforce opportunity. Priyanka (L3 Selected): Not responding to communications. Narmada: Joined on 28 Oct.",
+      candidates: [
+        { name: 'Narmada Pasupuleti', stage: 'Joined', status: 'Joined organization on Oct 28, 2026', badge: 'badge-active', category: 'joined' },
+        { name: 'Pavan', stage: 'L1 Scheduled', status: 'L1 interview scheduled for Nov 24, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Venkata Chalam', stage: 'L2 F2F Scheduled', status: 'L2 Face-to-Face interview scheduled for Nov 24, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Anji Reddy', stage: 'L2 Scheduled', status: 'L2 interview scheduled for Nov 26, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Naveen', stage: 'L2 Scheduled', status: 'L2 interview scheduled for Nov 27, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Karthiyan', stage: 'L1 Scheduled', status: 'L1 interview scheduled for Dec 03, 2026', badge: 'badge-purple', category: 'scheduled' },
+        { name: 'Yogesh', stage: 'L1 Conducted / Awaiting Feedback', status: 'L1 interview conducted, evaluation feedback awaited', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Riya', stage: 'Final Select (Offer Pending)', status: 'Final Select; offer letter in rollout process', badge: 'badge-active', category: 'other' },
+        { name: 'Tejaswi', stage: 'Candidate on Hold', status: 'Candidate interview progress currently on hold', badge: 'badge-warning', category: 'other' },
+        { name: 'Sai Chaitanya', stage: 'Declined / Drop out', status: 'L3 selected, declined offer after accepting Salesforce opportunity', badge: 'badge-danger', category: 'other' },
+        { name: 'Priyanka', stage: 'Unresponsive / Drop out', status: 'L3 selected, non-responsive to communication attempts', badge: 'badge-warning', category: 'other' },
+        { name: '2 Profiles Pending', stage: 'L1 Yet to Schedule', status: '2 L1 candidate profiles queued for interview scheduling', badge: 'badge-delivery', category: 'other' }
+      ],
+      funnel1: { l1Selects: 12, l2Selects: 6, l3Selects: 4, offered: 2, joined: 1 },
+      funnel2: { submissions: 44, l1Pending: 2, l2Pending: 0, l3Pending: 0 }
+    },
+    {
+      id: 'REQ-002',
+      title: 'Sr Quality Engineer',
+      hiringManager: 'Rajesh',
+      openDate: 'Oct 15th 2026',
+      positions: 2,
+      submissions: 18,
+      l1: { scheduled: 18, selects: 6, yetToSchedule: 0, hold: 0 },
+      l2: { scheduled: 4, selects: 2, hold: 0, pendingSchedule: 1 },
+      l3: { scheduled: 2, selects: 2, hold: 0, pendingSchedule: 0 },
+      offered: 2,
+      dropouts: 1,
+      joined: 1,
+      comment: "Ashwini: L1 scheduled for 24 Nov. Yuva Chandra: L1 scheduled for 25 Nov. Sukeerthi: L2 yet to be scheduled. Ravi: Final Select (FTE); withdrawn. Vandana: Joined on 23 Nov (C2H for initial 3 months).",
+      candidates: [
+        { name: 'Vandana', stage: 'Joined (C2H)', status: 'Joined organization on Nov 23, 2026 (C2H for initial 3 months)', badge: 'badge-active', category: 'joined' },
+        { name: 'Ashwini', stage: 'L1 Scheduled', status: 'L1 interview scheduled for Nov 24, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Yuva Chandra', stage: 'L1 Scheduled', status: 'L1 interview scheduled for Nov 25, 2026', badge: 'badge-info', category: 'scheduled' },
+        { name: 'Sukeerthi', stage: 'L2 Pending Schedule', status: 'Technical qualification complete; L2 round yet to be scheduled', badge: 'badge-delivery', category: 'other' },
+        { name: 'Ravi', stage: 'Final Select (Withdrawn)', status: 'Final Select (FTE); candidate has withdrawn from process', badge: 'badge-danger', category: 'other' }
+      ],
+      funnel1: { l1Selects: 6, l2Selects: 4, l3Selects: 2, offered: 2, joined: 1 },
+      funnel2: { submissions: 18, l1Pending: 0, l2Pending: 1, l3Pending: 0 }
+    },
+    {
+      id: 'REQ-003',
+      title: 'Salesforce Technical Architect',
+      hiringManager: 'Rajesh',
+      openDate: 'Nov 06th 2026',
+      positions: 2,
+      submissions: 7,
+      l1: { scheduled: 5, selects: 0, yetToSchedule: 3, hold: 0 },
+      l2: { scheduled: 0, selects: 0, hold: 0, pendingSchedule: 0 },
+      l3: { scheduled: 0, selects: 0, hold: 0, pendingSchedule: 0 },
+      offered: 0,
+      dropouts: 0,
+      joined: 0,
+      comment: "Sridhar Neeli: L1 scheduled for 25 Nov. Surendranath: L1 scheduled for 27 Nov. Manohar, Madhusudhan, and Praveen Kumar Chada: L1 interviews yet to be scheduled.",
+      candidates: [
+        { name: 'Sridhar Neeli', stage: 'L1 Scheduled', status: 'L1 architecture evaluation scheduled for Nov 25, 2026', badge: 'badge-purple', category: 'scheduled' },
+        { name: 'Surendranath', stage: 'L1 Scheduled', status: 'L1 architecture evaluation scheduled for Nov 27, 2026', badge: 'badge-purple', category: 'scheduled' },
+        { name: 'Manohar, Madhusudhan & Praveen Chada', stage: 'L1 Yet to Schedule', status: '3 architect candidate profiles queued for L1 scheduling', badge: 'badge-delivery', category: 'other' }
+      ],
+      funnel1: { l1Selects: 0, l2Selects: 0, l3Selects: 0, offered: 0, joined: 0 },
+      funnel2: { submissions: 7, l1Pending: 3, l2Pending: 0, l3Pending: 0 }
+    }
+  ],
+  summaryTotals: {
+    funnel1: { l1Selects: 18, l2Selects: 10, l3Selects: 6, offered: 4, joined: 2 },
+    funnel2: { submissions: 69, l1Pending: 5, l2Pending: 1, l3Pending: 0 }
+  }
+};
+
+function getHiringData() {
+  return state.hiring || defaultHiringData;
+}
+
+function renderHiringPipeline() {
+  const roleId = state.selectedHiringRole || 'REQ-001';
+  renderHiringKPIs(roleId);
+  renderFunnel1(roleId);
+  renderFunnel2(roleId);
+  renderCandidateCards(roleId);
+}
+
+function renderHiringKPIs(roleId = 'REQ-001') {
+  const data = getHiringData();
+  const req = (data.requisitions || []).find(r => r.id === roleId) || data.requisitions[0];
+  if (!req) return;
+
+  const setEl = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setEl('kpiRolePositions', req.positions);
+  setEl('kpiRoleOffered', req.offered);
+  setEl('kpiRoleJoined', req.joined);
+
+  setEl('kpiRolePositionsSub', 'Target Headcount');
+  setEl('kpiRoleOfferedSub', req.offered > 0 ? `${req.offered} Extended (${req.dropouts || 0} Dropout${(req.dropouts || 0) === 1 ? '' : 's'})` : 'No Offers Yet');
+  setEl('kpiRoleJoinedSub', req.joined > 0 ? `${req.joined} Successfully Onboarded` : 'Awaiting Joinings');
+}
+
+/**
+ * CHART 1: Selection & Conversion Funnel
+ * Stages: L1 selects > L2 Selects > L3 selects > offered > joined
+ * Displays only the number inside the bar without repeating labels or extra text
+ */
+function renderFunnel1(roleId = 'REQ-001') {
+  const data = getHiringData();
+  const container = document.getElementById('funnel1VisualContainer');
+  if (!container) return;
+
+  const req = (data.requisitions || []).find(r => r.id === roleId) || data.requisitions[0];
+  const fData = (req && req.funnel1) ? req.funnel1 : { l1Selects: 0, l2Selects: 0, l3Selects: 0, offered: 0, joined: 0 };
+
+  const stages = [
+    { key: 'l1Selects', name: 'L1 Selects', count: fData.l1Selects, icon: 'fa-user-check', barClass: 'f1-stage-0' },
+    { key: 'l2Selects', name: 'L2 Selects', count: fData.l2Selects, icon: 'fa-clipboard-check', barClass: 'f1-stage-1' },
+    { key: 'l3Selects', name: 'L3 Selects', count: fData.l3Selects, icon: 'fa-award', barClass: 'f1-stage-2' },
+    { key: 'offered', name: 'Offered', count: fData.offered, icon: 'fa-envelope-open-text', barClass: 'f1-stage-3' },
+    { key: 'joined', name: 'Joined', count: fData.joined, icon: 'fa-handshake', barClass: 'f1-stage-4' }
+  ];
+
+  const maxVal = Math.max(1, stages[0].count);
+
+  // Render Visual Funnel Tiers without repeating labels inside the bar
+  container.innerHTML = stages.map((st, idx) => {
+    const ratio = maxVal > 0 ? (st.count / maxVal) : 0;
+    const widthPct = st.count === 0 ? 20 : Math.max(26, Math.round(26 + ratio * 74));
+
+    let connectorHTML = '';
+    if (idx > 0) {
+      connectorHTML = `
+        <div class="funnel-connector-row">
+          <i class="fas fa-chevron-down funnel-connector-arrow"></i>
+        </div>
+      `;
+    }
+
+    return `
+      ${connectorHTML}
+      <div class="funnel-tier" title="${escapeHTML(st.name)}: ${st.count}">
+        <div class="funnel-tier-head">
+          <span class="funnel-tier-name"><i class="fas ${st.icon} text-muted"></i> ${escapeHTML(st.name)}</span>
+        </div>
+        <div class="funnel-tier-track">
+          <div class="funnel-tier-bar ${st.barClass} ${st.count === 0 ? 'zero-tier' : ''}" style="width: ${widthPct}%;">
+            <span class="funnel-bar-number">${st.count}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Update Footer Rates
+  const convRateEl = document.getElementById('f1ConversionRate');
+  const offerRateEl = document.getElementById('f1OfferRate');
+  if (convRateEl) {
+    const rate = fData.l1Selects > 0 ? ((fData.joined / fData.l1Selects) * 100).toFixed(1) : '0.0';
+    convRateEl.textContent = `${rate}% (${fData.joined} Joined / ${fData.l1Selects} L1 Selects)`;
+  }
+  if (offerRateEl) {
+    const offerRate = fData.offered > 0 ? ((fData.joined / fData.offered) * 100).toFixed(1) : '0.0';
+    offerRateEl.textContent = `${offerRate}% (${fData.joined} Joined / ${fData.offered} Offered)`;
+  }
+
+  // Render Chart.js version if in chart view
+  if (state.funnel1View === 'chart') {
+    renderFunnel1Chart(stages);
+  }
+}
+
+function renderFunnel1Chart(stages) {
+  const canvas = document.getElementById('chartCanvasFunnel1');
+  if (!canvas) return;
+
+  if (state.charts.funnel1) {
+    state.charts.funnel1.destroy();
+  }
+
+  const ctx = canvas.getContext('2d');
+  const colors = ['#059669', '#0284c7', '#7c3aed', '#d97706', '#15803d'];
+
+  state.charts.funnel1 = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: stages.map(s => s.name),
+      datasets: [{
+        label: 'Candidate Count',
+        data: stages.map(s => s.count),
+        backgroundColor: colors,
+        borderRadius: 5,
+        barPercentage: 0.72
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${ctx.raw}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, color: '#64748b' },
+          grid: { color: '#f1f5f9' }
+        },
+        y: {
+          ticks: { color: '#334155', font: { weight: 600 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+/**
+ * CHART 2: Submissions & Pending Schedule Pipeline
+ * Stages: No of submissions > L1 pending schedule > L2 pending Schedules > L3 pending schedules
+ * Displays only the number inside the bar without repeating labels or extra text
+ */
+function renderFunnel2(roleId = 'REQ-001') {
+  const data = getHiringData();
+  const container = document.getElementById('funnel2VisualContainer');
+  if (!container) return;
+
+  const req = (data.requisitions || []).find(r => r.id === roleId) || data.requisitions[0];
+  const fData = (req && req.funnel2) ? req.funnel2 : { submissions: 0, l1Pending: 0, l2Pending: 0, l3Pending: 0 };
+
+  const stages = [
+    { key: 'submissions', name: 'No of Submissions', count: fData.submissions, icon: 'fa-inbox', barClass: 'f2-stage-0' },
+    { key: 'l1Pending', name: 'L1 Pending Schedule', count: fData.l1Pending, icon: 'fa-calendar-alt', barClass: 'f2-stage-1' },
+    { key: 'l2Pending', name: 'L2 Pending Schedules', count: fData.l2Pending, icon: 'fa-clock', barClass: 'f2-stage-2' },
+    { key: 'l3Pending', name: 'L3 Pending Schedules', count: fData.l3Pending, icon: 'fa-user-clock', barClass: 'f2-stage-3' }
+  ];
+
+  const maxVal = Math.max(1, stages[0].count);
+
+  container.innerHTML = stages.map((st, idx) => {
+    const ratio = maxVal > 0 ? (st.count / maxVal) : 0;
+    const widthPct = st.count === 0 ? 20 : Math.max(26, Math.round(26 + ratio * 74));
+
+    let connectorHTML = '';
+    if (idx > 0) {
+      connectorHTML = `
+        <div class="funnel-connector-row">
+          <i class="fas fa-chevron-down funnel-connector-arrow"></i>
+        </div>
+      `;
+    }
+
+    return `
+      ${connectorHTML}
+      <div class="funnel-tier" title="${escapeHTML(st.name)}: ${st.count}">
+        <div class="funnel-tier-head">
+          <span class="funnel-tier-name"><i class="fas ${st.icon} text-muted"></i> ${escapeHTML(st.name)}</span>
+        </div>
+        <div class="funnel-tier-track">
+          <div class="funnel-tier-bar ${st.barClass} ${st.count === 0 ? 'zero-tier' : ''}" style="width: ${widthPct}%;">
+            <span class="funnel-bar-number">${st.count}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Update Footer Stats
+  const backlogEl = document.getElementById('f2PendingTotal');
+  const velEl = document.getElementById('f2ScheduledRate');
+  if (backlogEl) {
+    const totalPending = fData.l1Pending + fData.l2Pending + fData.l3Pending;
+    backlogEl.textContent = `${totalPending} Queued`;
+  }
+  if (velEl) {
+    const scheduledL1 = req.l1 ? req.l1.scheduled : (fData.submissions - fData.l1Pending);
+    const rate = fData.submissions > 0 ? ((scheduledL1 / fData.submissions) * 100).toFixed(1) : '0.0';
+    velEl.textContent = `${rate}% (${scheduledL1} of ${fData.submissions} scheduled for L1)`;
+  }
+
+  // Render Chart.js version if in chart view
+  if (state.funnel2View === 'chart') {
+    renderFunnel2Chart(stages);
+  }
+}
+
+function renderFunnel2Chart(stages) {
+  const canvas = document.getElementById('chartCanvasFunnel2');
+  if (!canvas) return;
+
+  if (state.charts.funnel2) {
+    state.charts.funnel2.destroy();
+  }
+
+  const ctx = canvas.getContext('2d');
+  const colors = ['#4338ca', '#d97706', '#7c3aed', '#0284c7'];
+
+  state.charts.funnel2 = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: stages.map(s => s.name),
+      datasets: [{
+        label: 'Candidate Count',
+        data: stages.map(s => s.count),
+        backgroundColor: colors,
+        borderRadius: 5,
+        barPercentage: 0.72
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${ctx.raw}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { stepSize: 2, color: '#64748b' },
+          grid: { color: '#f1f5f9' }
+        },
+        y: {
+          ticks: { color: '#334155', font: { weight: 600 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+function setFunnel1View(view) {
+  state.funnel1View = view;
+  const btnFunnel = document.getElementById('btnF1ViewFunnel');
+  const btnChart = document.getElementById('btnF1ViewChart');
+  const visualWrap = document.getElementById('funnel1VisualContainer');
+  const chartWrap = document.getElementById('funnel1ChartContainer');
+
+  if (btnFunnel) btnFunnel.classList.toggle('active', view === 'funnel');
+  if (btnChart) btnChart.classList.toggle('active', view === 'chart');
+  if (visualWrap) visualWrap.style.display = view === 'funnel' ? 'flex' : 'none';
+  if (chartWrap) chartWrap.style.display = view === 'chart' ? 'block' : 'none';
+
+  if (view === 'chart') {
+    renderFunnel1(state.selectedHiringRole || 'REQ-001');
+  }
+}
+
+function setFunnel2View(view) {
+  state.funnel2View = view;
+  const btnFunnel = document.getElementById('btnF2ViewFunnel');
+  const btnChart = document.getElementById('btnF2ViewChart');
+  const visualWrap = document.getElementById('funnel2VisualContainer');
+  const chartWrap = document.getElementById('funnel2ChartContainer');
+
+  if (btnFunnel) btnFunnel.classList.toggle('active', view === 'funnel');
+  if (btnChart) btnChart.classList.toggle('active', view === 'chart');
+  if (visualWrap) visualWrap.style.display = view === 'funnel' ? 'flex' : 'none';
+  if (chartWrap) chartWrap.style.display = view === 'chart' ? 'block' : 'none';
+
+  if (view === 'chart') {
+    renderFunnel2(state.selectedHiringRole || 'REQ-001');
+  }
+}
+
+function setHiringRoleFilter(roleId) {
+  state.selectedHiringRole = roleId;
+  document.querySelectorAll('#hiringRolePills .hiring-pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-role') === roleId);
+  });
+
+  renderHiringKPIs(roleId);
+  renderFunnel1(roleId);
+  renderFunnel2(roleId);
+  renderCandidateCards(roleId);
+}
+
+function filterCandidateStream(query = '') {
+  renderCandidateCards(state.selectedHiringRole || 'REQ-001', query);
+}
+
+function renderCandidateCards(roleId = 'REQ-001', query = '') {
+  const container = document.getElementById('candidateCardsGrid');
+  const countBadge = document.getElementById('candidateCountBadge');
+  if (!container) return;
+
+  const data = getHiringData();
+  let candidates = [];
+
+  data.requisitions.forEach(req => {
+    if (roleId && roleId !== 'All' && req.id !== roleId) return;
+    if (Array.isArray(req.candidates)) {
+      candidates.push(...req.candidates.map(c => ({ ...c, roleTitle: req.title })));
+    }
+  });
+
+  const cleanQuery = (query || '').toLowerCase().trim();
+  if (cleanQuery) {
+    candidates = candidates.filter(c => {
+      const target = `${c.name} ${c.roleTitle} ${c.stage} ${c.status}`.toLowerCase();
+      return matchMultiQuery(target, cleanQuery);
+    });
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `${candidates.length} Candidate${candidates.length === 1 ? '' : 's'}`;
+  }
+
+  if (candidates.length === 0) {
+    container.innerHTML = `<div class="text-muted" style="grid-column: 1 / -1; padding: 20px; text-align: center;">No candidate records found for this requisition.</div>`;
+    return;
+  }
+
+  // Separate into 3 clean rows:
+  // 1. Joined candidates (First row)
+  // 2. Scheduled candidates (Second row)
+  // 3. Other status / pipeline updates (Third row)
+  const joinedList = candidates.filter(c => c.category === 'joined' || (!c.category && (c.stage || '').toLowerCase().includes('joined')));
+  const scheduledList = candidates.filter(c => c.category === 'scheduled' || (!c.category && (c.stage || '').toLowerCase().includes('sched') && !(c.stage || '').toLowerCase().includes('pending') && !(c.stage || '').toLowerCase().includes('yet')));
+  const otherList = candidates.filter(c => !joinedList.includes(c) && !scheduledList.includes(c));
+
+  let html = '';
+
+  // ROW 1: Joined Candidates
+  if (joinedList.length > 0) {
+    html += `
+      <div class="candidate-group-row">
+        <div class="candidate-group-header">
+          <span class="candidate-group-title" style="color: var(--success);">
+            <i class="fas fa-check-circle"></i> Row 1 &bull; Onboarded &amp; Joined (${joinedList.length})
+          </span>
+        </div>
+        <div class="candidate-cards-subgrid">
+          ${joinedList.map(c => renderCandidateCardItem(c, 'card-joined')).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // ROW 2: Scheduled Interviews
+  if (scheduledList.length > 0) {
+    html += `
+      <div class="candidate-group-row">
+        <div class="candidate-group-header">
+          <span class="candidate-group-title" style="color: var(--accent);">
+            <i class="fas fa-calendar-check"></i> Row 2 &bull; Scheduled Interviews (${scheduledList.length})
+          </span>
+        </div>
+        <div class="candidate-cards-subgrid">
+          ${scheduledList.map(c => renderCandidateCardItem(c, 'card-scheduled')).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // ROW 3: Pipeline & Other Status Updates
+  if (otherList.length > 0) {
+    html += `
+      <div class="candidate-group-row">
+        <div class="candidate-group-header">
+          <span class="candidate-group-title" style="color: var(--neutral-600);">
+            <i class="fas fa-clipboard-list"></i> Pipeline, Offers &amp; Status Notes (${otherList.length})
+          </span>
+        </div>
+        <div class="candidate-cards-subgrid">
+          ${otherList.map(c => renderCandidateCardItem(c, 'card-other')).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+function renderCandidateCardItem(c, typeClass) {
+  return `
+    <div class="candidate-card ${typeClass}">
+      <div class="candidate-card-top">
+        <span class="candidate-card-name"><i class="fas fa-user-circle text-primary"></i> ${escapeHTML(c.name)}</span>
+        <span class="badge ${c.badge || 'badge-delivery'}">${escapeHTML(c.stage)}</span>
+      </div>
+      <p class="candidate-card-status">${escapeHTML(c.status)}</p>
+    </div>
+  `;
+}

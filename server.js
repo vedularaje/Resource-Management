@@ -1,0 +1,498 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const url = require('url');
+const { filterEngineers, computeDashboardStats } = require('./stats-helper');
+
+const PORT = 3000;
+const DATA_FILE = path.join(__dirname, 'data', 'app-data.json');
+
+function loadData() {
+  if (!fs.existsSync(DATA_FILE)) {
+    throw new Error('Data file not found. Please run extract-v2.js first.');
+  }
+  return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+}
+
+function saveData(data) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+function recalculateStats(data) {
+  const activeEngineers = data.employees.filter(e => e.isActive && e.isEngineering);
+  data.stats = computeDashboardStats(activeEngineers, data.months || [], data.projects || []);
+  return data.stats;
+}
+
+function serveStatic(res, filePath) {
+  const extMap = {
+    '.html': 'text/html',
+    '.css': 'text/css',
+    '.js': 'application/javascript',
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon'
+  };
+  const ext = path.extname(filePath);
+  const contentType = extMap[ext] || 'application/octet-stream';
+
+  try {
+    const content = fs.readFileSync(filePath);
+    res.writeHead(200, { 'Content-Type': contentType });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not found');
+  }
+}
+
+function sendJSON(res, statusCode, data) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*'
+  });
+  res.end(JSON.stringify(data));
+}
+
+function parseBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {});
+      } catch (e) {
+        reject(e);
+      }
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const parsed = url.parse(req.url, true);
+  const pathname = parsed.pathname;
+  const query = parsed.query || {};
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    res.end();
+    return;
+  }
+
+  try {
+    // GET /api/stats - Core dashboard metrics with optional drill-down
+    if (pathname === '/api/stats' && req.method === 'GET') {
+      const data = loadData();
+      const engineers = filterEngineers(data.employees, query);
+      const responseStats = computeDashboardStats(engineers, data.months || [], data.projects || [], query);
+      return sendJSON(res, 200, responseStats);
+    }
+
+    // GET /api/employees - Roster of Active Engineering members with query filters
+    if (pathname === '/api/employees' && req.method === 'GET') {
+      const data = loadData();
+      const engineers = filterEngineers(data.employees, query);
+      return sendJSON(res, 200, {
+        total: engineers.length,
+        employees: engineers
+      });
+    }
+
+    // GET /api/resources - Utilization matrix endpoint (Emp Billing Overview: active & inactive engineering team)
+    if (pathname === '/api/resources' && req.method === 'GET') {
+      const data = loadData();
+      const engTeam = data.engineeringTeam || data.employees.filter(e => e.isEngineering);
+      const reqStatus = (query.status || 'all').toLowerCase();
+
+      let filteredTeam = engTeam;
+      if (reqStatus === 'active') {
+        filteredTeam = engTeam.filter(e => e.isActive);
+      } else if (reqStatus === 'inactive' || reqStatus === 'in-active') {
+        filteredTeam = engTeam.filter(e => !e.isActive);
+      }
+
+      return sendJSON(res, 200, {
+        statusLegend: {
+          'I': { label: 'Interns (I)', color: '#0e7490', desc: 'Intern resource' },
+          'B': { label: 'Billed (B)', color: '#10b981', desc: 'Directly billable to client' },
+          'M': { label: 'Mapped (M)', color: '#8b5cf6', desc: 'Resource mapped to upcoming demand' },
+          'PB': { label: 'Projected Billing (PB)', color: '#f59e0b', desc: 'Projected onboarding / committed' },
+          'AD': { label: 'Accelerators Dedicated (AD)', color: '#64748b', desc: 'Dedicated to accelerators' },
+          'BG': { label: 'Blue Gamma (BG)', color: '#4f46e5', desc: 'Blue Gamma accelerator project' },
+          'BGS': { label: 'Blue Gamma Support (BGS)', color: '#0284c7', desc: 'Blue Gamma support' },
+          'BA': { label: 'Bench + Accelerators (BA)', color: '#ea580c', desc: 'Bench working on accelerators' },
+          'BH': { label: 'Bench (BH)', color: '#ef4444', desc: 'Bench capacity' }
+        },
+        months: data.months || [],
+        resources: filteredTeam,
+        allResources: engTeam,
+        activeCount: engTeam.filter(e => e.isActive).length,
+        inactiveCount: engTeam.filter(e => !e.isActive).length,
+        totalCount: engTeam.length
+      });
+    }
+
+    // GET /api/employees/:id
+    if (pathname.startsWith('/api/employees/') && req.method === 'GET') {
+      const empId = decodeURIComponent(pathname.replace('/api/employees/', '')).trim();
+      const data = loadData();
+      const emp = data.employees.find(e => e.employeeId.toLowerCase() === empId.toLowerCase()) ||
+                  (data.allEmployees && data.allEmployees.find(e => e.employeeId.toLowerCase() === empId.toLowerCase()));
+      if (!emp) {
+        return sendJSON(res, 404, { error: `Employee ${empId} not found` });
+      }
+      return sendJSON(res, 200, emp);
+    }
+
+    // POST /api/employees - Feature to Add New Employee
+    if (pathname === '/api/employees' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const data = loadData();
+
+      const firstName = (body.firstName || '').trim();
+      const lastName = (body.lastName || '').trim();
+      if (!firstName) {
+        return sendJSON(res, 400, { error: 'First name is required.' });
+      }
+
+      // Generate or validate employee ID
+      let empId = (body.employeeId || '').trim();
+      if (!empId) {
+        let maxNum = 135;
+        const allList = (data.employees || []).concat(data.allEmployees || []);
+        allList.forEach(e => {
+          const m = e.employeeId.match(/B5G(\d+)/i);
+          if (m) {
+            const num = parseInt(m[1], 10);
+            if (num > maxNum) maxNum = num;
+          }
+        });
+        empId = `B5G${String(maxNum + 1).padStart(4, '0')}`;
+      }
+
+      const idExists = (data.employees || []).some(e => e.employeeId.toLowerCase() === empId.toLowerCase()) ||
+                       (data.allEmployees || []).some(e => e.employeeId.toLowerCase() === empId.toLowerCase());
+      if (idExists) {
+        return sendJSON(res, 409, { error: `Employee ID "${empId}" already exists.` });
+      }
+
+      const practiceShort = body.practiceShort || 'Dev';
+      let practice = 'Salesforce Development';
+      if (practiceShort === 'QA') practice = 'Quality Assurance & Automation';
+      else if (practiceShort === 'DevOps') practice = 'Salesforce DevOps & CI/CD';
+      else if (practiceShort === 'BA') practice = 'Business Analysis';
+      else if (practiceShort === 'Leadership') practice = 'Salesforce Practice Leadership';
+
+      const billingStatus = body.billingStatus || 'Bench';
+      const workplace = body.workplace || (body.location === 'USA' ? 'Onsite' : 'Offshore');
+      const locCity = body.location || (workplace === 'Onsite' ? 'USA' : 'Hyderabad');
+      const rawLoc = workplace === 'Onsite' ? 'USA Onsite (Client Locations)' : `${locCity} Delivery Center (Offshore)`;
+
+      // Auto-populate 16-month timeline defaults
+      let monthlyCode = 'B';
+      if (billingStatus === 'Billed') monthlyCode = 'X';
+      else if (billingStatus === 'Mapped') monthlyCode = 'M';
+      else if (billingStatus === 'Leadership') monthlyCode = 'L';
+
+      const monthlyTimeline = {};
+      (data.months || []).forEach(m => {
+        monthlyTimeline[m] = body.monthlyTimeline && body.monthlyTimeline[m] ? body.monthlyTimeline[m] : monthlyCode;
+      });
+
+      // Parse certifications
+      const certList = Array.isArray(body.certifications)
+        ? body.certifications
+        : (typeof body.certifications === 'string' && body.certifications.trim()
+          ? body.certifications.split(/\r?\n|,/).map(c => c.trim()).filter(Boolean)
+          : []);
+
+      const certTracks = certList.map(c => {
+        const lower = c.toLowerCase();
+        let track = 'Specialist';
+        if (lower.includes('architect')) track = 'Architect';
+        else if (lower.includes('developer') || lower.includes('javascript') || lower.includes('omnistudio')) track = 'Developer';
+        else if (lower.includes('consultant')) track = 'Consultant';
+        else if (lower.includes('admin') || lower.includes('app builder')) track = 'Administrator';
+        else if (lower.includes('agentforce') || lower.includes('ai')) track = 'Agentforce';
+        return { name: c, track };
+      });
+
+      const rawStatus = body.status || 'Active';
+      const isActive = rawStatus.toLowerCase() === 'active';
+
+      const newEmp = {
+        employeeId: empId,
+        firstName,
+        lastName,
+        fullName: `${firstName} ${lastName}`.trim(),
+        trailheadEmail: (body.trailheadEmail || '').trim(),
+        email: (body.email || `${empId.toLowerCase()}@blue5green.com`).trim(),
+        department: body.department || `Engineering - ${practice}`,
+        dept: 'Engineering',
+        designation: (body.designation || 'Software Engineer').trim(),
+        team: body.team || practiceShort,
+        practice,
+        practiceShort,
+        status: rawStatus,
+        workplace,
+        location: locCity,
+        rawLocation: rawLoc,
+        account: (body.account || '').trim(),
+        projectAssignment: (body.projectAssignment || 'Unassigned').trim(),
+        billingStatus,
+        rawBillingStatus: billingStatus,
+        empType: body.empType || 'FTE',
+        contractType: body.contractType || 'SOW',
+        startDate: body.startDate || '',
+        endDate: body.endDate || '',
+        calEndDate: body.calEndDate || '',
+        budgetHours: body.budgetHours !== undefined && body.budgetHours !== null && body.budgetHours !== '' ? Number(body.budgetHours) : null,
+        b5gDOJ: body.b5gDOJ || new Date().toISOString().split('T')[0],
+        dor: body.dor || '',
+        gender: body.gender || 'Not Specified',
+        firstJobDOJ: body.firstJobDOJ || '',
+        b5gDOJOld: body.b5gDOJOld || '',
+        b5gExp: body.b5gExp !== undefined && body.b5gExp !== '' && body.b5gExp !== null ? Number(body.b5gExp).toFixed(1) : '0.1',
+        overallExp: body.overallExp !== undefined && body.overallExp !== '' && body.overallExp !== null ? Number(body.overallExp).toFixed(1) : '3.0',
+        source: body.source || 'Direct Hire',
+        l1: body.l1 || '',
+        l2: body.l2 || '',
+        l3: body.l3 || '',
+        cycle2324: body.cycle2324 || 'N/A',
+        cycle2425: body.cycle2425 || 'N/A',
+        plcAccess: body.plcAccess || 'Y',
+        reportingTo: (body.reportingTo || 'Engineering Leadership').trim(),
+        notes: (body.notes || 'Added via Web Interface').trim(),
+        mappingComments: (body.mappingComments || '').trim(),
+        certifications: certList,
+        certCount: certList.length,
+        keySkills: (body.keySkills || '').trim(),
+        certTracks,
+        monthlyTimeline,
+        isEngineering: true,
+        isActive
+      };
+
+      if (isActive) {
+        data.employees.push(newEmp);
+      }
+      if (Array.isArray(data.allEmployees)) {
+        data.allEmployees.push(newEmp);
+      }
+      recalculateStats(data);
+      saveData(data);
+
+      return sendJSON(res, 201, {
+        message: 'Employee added successfully',
+        employee: newEmp,
+        stats: data.stats
+      });
+    }
+
+    // PUT /api/employees/:id - Update an employee
+    if (pathname.startsWith('/api/employees/') && req.method === 'PUT') {
+      const empId = decodeURIComponent(pathname.replace('/api/employees/', '')).trim();
+      const body = await parseBody(req);
+      const data = loadData();
+
+      let index = data.employees.findIndex(e => e.employeeId.toLowerCase() === empId.toLowerCase());
+      let allIdx = Array.isArray(data.allEmployees)
+        ? data.allEmployees.findIndex(e => e.employeeId.toLowerCase() === empId.toLowerCase())
+        : -1;
+
+      if (index === -1 && allIdx === -1) {
+        return sendJSON(res, 404, { error: `Employee ${empId} not found` });
+      }
+
+      const existing = index !== -1 ? data.employees[index] : data.allEmployees[allIdx];
+
+      const practiceShort = body.practiceShort !== undefined ? body.practiceShort : existing.practiceShort;
+      let practice = existing.practice;
+      if (practiceShort === 'Dev') practice = 'Salesforce Development';
+      else if (practiceShort === 'QA') practice = 'Quality Assurance & Automation';
+      else if (practiceShort === 'DevOps') practice = 'Salesforce DevOps & CI/CD';
+      else if (practiceShort === 'BA') practice = 'Business Analysis';
+      else if (practiceShort === 'Leadership') practice = 'Salesforce Practice Leadership';
+
+      let certList = existing.certifications || [];
+      if (body.certifications !== undefined) {
+        certList = Array.isArray(body.certifications)
+          ? body.certifications
+          : (typeof body.certifications === 'string' && body.certifications.trim()
+            ? body.certifications.split(/\r?\n|,/).map(c => c.trim()).filter(Boolean)
+            : []);
+      }
+
+      const certTracks = certList.map(c => {
+        const lower = c.toLowerCase();
+        let track = 'Specialist';
+        if (lower.includes('architect')) track = 'Architect';
+        else if (lower.includes('developer') || lower.includes('javascript') || lower.includes('omnistudio')) track = 'Developer';
+        else if (lower.includes('consultant')) track = 'Consultant';
+        else if (lower.includes('admin') || lower.includes('app builder')) track = 'Administrator';
+        else if (lower.includes('agentforce') || lower.includes('ai')) track = 'Agentforce';
+        return { name: c, track };
+      });
+
+      const rawStatus = body.status !== undefined ? body.status : (existing.status || 'Active');
+      const isActive = rawStatus.toLowerCase() === 'active';
+
+      const updated = {
+        ...existing,
+        ...body,
+        employeeId: existing.employeeId, // preserve ID
+        status: rawStatus,
+        isActive,
+        practice,
+        practiceShort,
+        certifications: certList,
+        certCount: certList.length,
+        certTracks,
+        isEngineering: existing.isEngineering !== undefined ? existing.isEngineering : true
+      };
+
+      if (body.firstName !== undefined || body.lastName !== undefined) {
+        const fn = body.firstName !== undefined ? body.firstName : existing.firstName;
+        const ln = body.lastName !== undefined ? body.lastName : existing.lastName;
+        updated.fullName = `${fn} ${ln}`.trim();
+      }
+
+      // Handle active list synchronization
+      if (index !== -1) {
+        if (!isActive) {
+          // Relieved or inactive: remove from active engineering roster
+          data.employees.splice(index, 1);
+        } else {
+          data.employees[index] = updated;
+        }
+      } else if (isActive && updated.isEngineering) {
+        // Was inactive or outside active engineering, now active: add to active list
+        data.employees.push(updated);
+      }
+
+      // Handle master allEmployees list synchronization
+      if (allIdx !== -1) {
+        data.allEmployees[allIdx] = updated;
+      } else if (Array.isArray(data.allEmployees)) {
+        data.allEmployees.push(updated);
+      }
+
+      recalculateStats(data);
+      saveData(data);
+
+      return sendJSON(res, 200, {
+        message: 'Employee updated successfully',
+        employee: updated,
+        stats: data.stats
+      });
+    }
+
+    // GET /api/projects - Projects Repository
+    if (pathname === '/api/projects' && req.method === 'GET') {
+      const data = loadData();
+      const allProjects = data.projects || [];
+      const statusFilter = (query.status || 'All').toLowerCase();
+      let filteredProjects = allProjects;
+      if (statusFilter !== 'all') {
+        filteredProjects = allProjects.filter(p => (p.status || '').toLowerCase() === statusFilter);
+      }
+      return sendJSON(res, 200, {
+        total: allProjects.length,
+        activeCount: allProjects.filter(p => (p.status || '').toLowerCase() === 'active').length,
+        reviewCount: allProjects.filter(p => (p.status || '').toLowerCase() === 'review').length,
+        closedCount: allProjects.filter(p => (p.status || '').toLowerCase() === 'closed').length,
+        projects: filteredProjects
+      });
+    }
+
+    // PUT /api/projects/:id - Review and update project status and notes
+    if (pathname.startsWith('/api/projects/') && req.method === 'PUT') {
+      const projId = decodeURIComponent(pathname.replace('/api/projects/', '')).trim();
+      const body = await parseBody(req);
+      const data = loadData();
+
+      const projIdx = (data.projects || []).findIndex(p => p.id.toLowerCase() === projId.toLowerCase());
+      if (projIdx === -1) {
+        return sendJSON(res, 404, { error: `Project ${projId} not found` });
+      }
+
+      const existing = data.projects[projIdx];
+      const validStatuses = ['Active', 'Review', 'Closed', 'Pipeline'];
+      const rawStatus = body.status ? body.status.trim() : existing.status;
+      const status = validStatuses.find(s => s.toLowerCase() === rawStatus.toLowerCase()) || rawStatus;
+
+      const updated = {
+        ...existing,
+        ...body,
+        id: existing.id,
+        status,
+        remarks: body.remarks !== undefined ? body.remarks.trim() : (existing.remarks || ''),
+        notes: body.notes !== undefined ? body.notes.trim() : (existing.notes || existing.remarks || '')
+      };
+
+      data.projects[projIdx] = updated;
+      saveData(data);
+
+      return sendJSON(res, 200, {
+        message: 'Project updated successfully',
+        project: updated,
+        activeCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'active').length,
+        reviewCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'review').length,
+        closedCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'closed').length
+      });
+    }
+
+    // GET /api/certifications - B5G Cert Matrix (Live) active, inactive, contractors
+    if (pathname === '/api/certifications' && req.method === 'GET') {
+      const data = loadData();
+      const certs = data.certifications || [];
+      const categoryFilter = (query.category || 'All').toLowerCase();
+      let filtered = certs;
+      if (categoryFilter !== 'all') {
+        filtered = certs.filter(c => (c.category || '').toLowerCase().includes(categoryFilter));
+      }
+      return sendJSON(res, 200, {
+        total: certs.length,
+        certifications: filtered
+      });
+    }
+
+    // GET /api/hiring - Hiring Pipeline & Funnel Analytics
+    if (pathname === '/api/hiring' && req.method === 'GET') {
+      const hiringFile = path.join(__dirname, 'data', 'hiring-pipeline.json');
+      if (fs.existsSync(hiringFile)) {
+        const hiringData = JSON.parse(fs.readFileSync(hiringFile, 'utf-8'));
+        return sendJSON(res, 200, hiringData);
+      }
+      return sendJSON(res, 404, { error: 'Hiring data not found' });
+    }
+
+    // Static assets
+    if (pathname === '/' || pathname === '/index.html') {
+      return serveStatic(res, path.join(__dirname, 'public', 'index.html'));
+    }
+
+    const staticPath = path.join(__dirname, 'public', pathname);
+    if (fs.existsSync(staticPath) && fs.statSync(staticPath).isFile()) {
+      return serveStatic(res, staticPath);
+    }
+
+    return serveStatic(res, path.join(__dirname, 'public', 'index.html'));
+
+  } catch (err) {
+    console.error('Server error:', err);
+    return sendJSON(res, 500, { error: err.message });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`\n======================================================`);
+  console.log(`  🚀 Blue5Green Active Engineering Pilot running on:`);
+  console.log(`     http://localhost:${PORT}`);
+  console.log(`======================================================\n`);
+});

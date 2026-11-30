@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
+  <link rel="stylesheet" href="/styles.css?v=20261128_v2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="is-dashboard-page">
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-logo">B5G</div>
+        <div class="brand-info">
+          <span class="brand-name">Blue5Green</span>
+          <span class="brand-tag">Engineering Pilot</span>
+        </div>
+      </div>
+      <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close sidebar">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">MANAGEMENT</div>
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="employees">
+        <i class="fas fa-users-gear"></i>
+        <span>Engineering Roster</span>
+        <span class="nav-counter" id="navEmployeeCount">50</span>
+      </a>
+      <a href="#" class="nav-item" data-page="resources">
+        <i class="fas fa-calendar-check"></i>
+        <span>Utilization Matrix</span>
+        <span class="nav-counter" id="navResourceCount">16M</span>
+      </a>
+      <a href="#" class="nav-item" data-page="hiring">
+        <i class="fas fa-user-plus"></i>
+        <span>Hiring Pipeline</span>
+        <span class="nav-counter" id="navHiringCount">55</span>
+      </a>
+
+      <div class="nav-section-label">PORTFOLIO & SKILLS</div>
+      <a href="#" class="nav-item" data-page="projects">
+        <i class="fas fa-cubes"></i>
+        <span>Projects Repo</span>
+        <span class="nav-counter" id="navProjectCount">29</span>
+      </a>
+      <a href="#" class="nav-item" data-page="certifications">
+        <i class="fas fa-certificate"></i>
+        <span>Certifications Hub</span>
+        <span class="nav-counter" id="navCertCount">359</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar">RV</div>
+        <div class="user-meta">
+          <div class="user-name">Rajesh Vedula</div>
+          <div class="user-title">VP, Engineering Services</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Layout -->
+  <div class="app-layout">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle menu">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="page-header-info">
+          <h1 class="page-title" id="pageTitle">Active Engineering Dashboard</h1>
+          <p class="page-subtitle" id="pageSubtitle">Real-time resource mix, utilization analytics & capacity forecasting</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-input-wrap">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" id="globalSearch" placeholder="Search engineers, skills, certs, projects..." autocomplete="off">
+          <kbd class="search-kbd">/</kbd>
+        </div>
+        <button class="btn btn-primary" id="btnAddEmployeeTop" onclick="openAddEmployeeModal()">
+          <i class="fas fa-user-plus"></i>
+          <span>Add Employee</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Containers -->
+    <main class="page-content">
+
+      <!-- ================= PAGE 1: DASHBOARD (2-ROW SINGLE-VIEWPORT LAYOUT) ================= -->
+      <section class="page active" id="page-dashboard">
+        <div class="dash-viewport-shell">
+
+          <!-- SLIM DRILL-DOWN / DRILL-UP BAR -->
+          <div class="dashboard-drill-bar compact-drill-bar">
+            <div class="drill-bar-top-inline">
+              <div class="drill-level-info">
+                <span class="drill-label"><i class="fas fa-layer-group text-primary"></i> View:</span>
+                <div class="drill-breadcrumbs" id="drillBreadcrumbs">
+                  <span class="crumb active" onclick="resetDrillDown()"><i class="fas fa-building"></i> Overview: All Active Engineers (51)</span>
+                </div>
+              </div>
+
+              <div class="drill-inline-selects">
+                <select id="drillFilterPractice" onchange="applyDrillFilters()" title="Filter by Practice">
+                  <option value="All">All Practices (50 Engineers)</option>
+                  <option value="Dev">Dev (43)</option>
+                  <option value="QA">QA (4)</option>
+                  <option value="BA">BA (2)</option>
+                  <option value="DevOps">DevOps (1)</option>
+                  <option value="Leadership">Leadership (1)</option>
+                </select>
+
+                <select id="drillFilterLocation" onchange="applyDrillFilters()" title="Filter by Location">
+                  <option value="All">Location: All</option>
+                  <option value="Hyderabad">Hyderabad (25)</option>
+                  <option value="Chennai">Chennai (7)</option>
+                  <option value="Remote">Remote (7)</option>
+                  <option value="USA">USA Onsite (6)</option>
+                  <option value="Bengaluru">Bengaluru (6)</option>
+                </select>
+
+                <select id="drillFilterWorkplace" onchange="applyDrillFilters()" title="Filter by Workplace">
+                  <option value="All">Workplace: All</option>
+                  <option value="Onsite">Onsite (6)</option>
+                  <option value="Offshore">Offshore (45)</option>
+                </select>
+
+                <select id="drillFilterBilling" onchange="applyDrillFilters()" title="Filter by Billing Status">
+                  <option value="All">Billing: All</option>
+                  <option value="Billed">Billed (43)</option>
+                  <option value="Bench">Bench (4)</option>
+                  <option value="Mapped">Mapped (3)</option>
+                </select>
+
+                <select id="drillFilterAccount" onchange="applyDrillFilters()" title="Filter by Account">
+                  <option value="All">Account: All</option>
+                  <option value="PGIM">PGIM</option>
+                  <option value="Axis">Axis Bank</option>
+                  <option value="CTS">CTS / Canada Life / Manulife</option>
+                  <option value="Natixis">Natixis</option>
+                  <option value="Oregeon">Oregon / LUWA</option>
+                  <option value="AJG">AJG</option>
+                  <option value="Blue Gamma">Blue Gamma</option>
+                  <option value="UST">UST</option>
+                  <option value="Zensar">Zensar / Cynergy</option>
+                  <option value="Orthotech">Orthotech</option>
+                  <option value="Centene">Centene</option>
+                </select>
+
+                <button class="btn btn-xs btn-outline" id="btnDrillUpReset" onclick="resetDrillDown()" style="display:none;">
+                  <i class="fas fa-arrow-up"></i> Drill Up
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= ROW 1: 2 COLUMNS (METRICS LEFT | GRAPHS RIGHT) ================= -->
+          <div class="dash-row-1" id="dashRow1">
+
+            <!-- COLUMN 1: ALL METRIC NUMBERS (~38% WIDTH) -->
+            <div class="dash-col-metrics card">
+              <div class="col-pane-header">
+                <span class="col-pane-title"><i class="fas fa-tachometer-alt text-primary"></i> Engineering Metrics</span>
+                <span class="pane-pill" id="col1PoolBadge">51 Headcount · 50 Delivery</span>
+              </div>
+
+              <!-- 2x3 Compact KPI Tiles -->
+              <div class="kpi-compact-grid">
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#e0e7ff; color:var(--primary);"><i class="fas fa-users"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Active Headcount</div>
+                    <div class="kpi-tile-val" id="kpiTotalEngineers">51</div>
+                    <div class="kpi-tile-sub" id="kpiHeadcountSub">50 Delivery + 1 Lead</div>
+                  </div>
+                </div>
+
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#d1fae5; color:var(--success);"><i class="fas fa-chart-pie"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Billable Util.</div>
+                    <div class="kpi-tile-val" id="kpiUtilizationRate">86.0%</div>
+                    <div class="kpi-tile-sub"><span id="kpiBilledCount">43</span> / <span id="kpiDeliveryCountSub">50</span> Delivery</div>
+                  </div>
+                </div>
+
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#ede9fe; color:var(--purple);"><i class="fas fa-diagram-project"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Effective Util.</div>
+                    <div class="kpi-tile-val" id="kpiEffectiveRate">92.0%</div>
+                    <div class="kpi-tile-sub">Billed + <span id="kpiMappedCount">3</span> Mapped</div>
+                  </div>
+                </div>
+
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#e0f2fe; color:var(--accent);"><i class="fas fa-globe-americas"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Onsite / Offshore</div>
+                    <div class="kpi-tile-val" id="kpiMixRatio">6 / 45</div>
+                    <div class="kpi-tile-sub"><span id="kpiOnsitePct">11.8%</span> / <span id="kpiOffshorePct">88.2%</span></div>
+                  </div>
+                </div>
+
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#fef3c7; color:var(--warning);"><i class="fas fa-certificate"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Salesforce Certs</div>
+                    <div class="kpi-tile-val" id="kpiTotalCerts">359</div>
+                    <div class="kpi-tile-sub">Avg <span id="kpiAvgCerts">7.0</span> / Eng</div>
+                  </div>
+                </div>
+
+                <div class="kpi-tile">
+                  <div class="kpi-tile-icon" style="background:#fee2e2; color:var(--danger);"><i class="fas fa-briefcase"></i></div>
+                  <div class="kpi-tile-body">
+                    <div class="kpi-tile-label">Client Projects</div>
+                    <div class="kpi-tile-val" id="kpiActiveProjects">21</div>
+                    <div class="kpi-tile-sub"><span id="kpiTotalProjects">29</span> Total</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Clickable Breakdown Chips -->
+              <div class="metric-chips-panel">
+                <div class="chip-group">
+                  <span class="chip-group-label" id="lblChipsGeo">GEOGRAPHY (51)</span>
+                  <div class="chip-row" id="chipsGeography"></div>
+                </div>
+
+                <div class="chip-group">
+                  <span class="chip-group-label" id="lblChipsPrac">PRACTICES (50)</span>
+                  <div class="chip-row" id="chipsPractices"></div>
+                </div>
+
+                <div class="chip-group">
+                  <span class="chip-group-label" id="lblChipsAlloc">ALLOCATION (50)</span>
+                  <div class="chip-row" id="chipsAllocation"></div>
+                </div>
+
+                <div class="chip-group">
+                  <span class="chip-group-label" id="lblChipsCert">CERT TRACKS (359)</span>
+                  <div class="chip-row" id="chipsCertTracks"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COLUMN 2: 2x2 GRAPHS & VISUALS (~62% WIDTH, EXCLUDES LEADERSHIP) -->
+            <div class="dash-col-charts">
+
+              <!-- Sub-Row 1: Resource Mix Charts (Accounts FTE vs Consultants + Practices Funnel) -->
+              <div class="charts-sub-row">
+                <div class="card chart-card" id="accountFteCard">
+                  <div class="chart-card-header">
+                    <span class="chart-card-title"><i class="fas fa-briefcase text-primary"></i> ACCOUNTS (FTE vs CONSULTANTS)</span>
+                    <div class="acc-chart-header-right">
+                      <div class="acc-view-toggle">
+                        <button type="button" class="btn-toggle-view active" id="btnAccAll" onclick="setAccountChartView('all')" title="View all mapped FTEs & Consultants across accounts">All Mapped (114)</button>
+                        <button type="button" class="btn-toggle-view" id="btnAccEng" onclick="setAccountChartView('engineers')" title="View active internal engineers across accounts">Active Eng (51)</button>
+                      </div>
+                      <span class="chart-tag" id="accFteChartBadge">114 Mapped</span>
+                    </div>
+                  </div>
+                  <div class="chart-canvas-box acc-chart-box">
+                    <canvas id="accountFteChart"></canvas>
+                  </div>
+                </div>
+
+                <div class="card chart-card">
+                  <div class="chart-card-header">
+                    <span class="chart-card-title"><i class="fas fa-filter text-purple"></i> PRACTICES</span>
+                    <span class="chart-tag" id="pracChartBadge">Funnel (50)</span>
+                  </div>
+                  <div class="funnel-container" id="practicesFunnelContainer"></div>
+                </div>
+              </div>
+
+              <!-- Sub-Row 2: Utilization & Forecasting Charts (Allocation Donut + 2026 YTD Trend) -->
+              <div class="charts-sub-row">
+                <div class="card chart-card">
+                  <div class="chart-card-header">
+                    <span class="chart-card-title"><i class="fas fa-chart-pie text-success"></i> Allocation &amp; Billing Status</span>
+                    <span class="chart-tag badge-active" id="utilRateBadge">86.0% Billed</span>
+                  </div>
+                  <div class="donut-box-wrap">
+                    <div class="chart-canvas-box donut-canvas-inner">
+                      <canvas id="billingDonutChart"></canvas>
+                      <div class="donut-center-label">
+                        <strong id="donutCenterPct">86.0%</strong>
+                        <span>Billed</span>
+                      </div>
+                    </div>
+                    <div class="donut-mini-legend" id="donutMiniLegend"></div>
+                  </div>
+                </div>
+
+                <div class="card chart-card">
+                  <div class="chart-card-header">
+                    <span class="chart-card-title"><i class="fas fa-chart-column text-primary"></i> Monthly Capacity Trend</span>
+                    <span class="chart-tag">2026 YTD (Jan-26 &rarr; Nov-26)</span>
+                  </div>
+                  <div class="chart-canvas-box">
+                    <canvas id="monthlyCapacityChart"></canvas>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- ================= ROW 2: DATA ROW (COLLAPSED BY DEFAULT; EXPANDS UPON FILTER) ================= -->
+          <div class="dash-row-2" id="dashRow2">
+
+            <!-- Default Collapsed Prompt State -->
+            <div class="row2-collapsed-bar card" id="row2CollapsedPrompt">
+              <div class="collapsed-left">
+                <i class="fas fa-table-list text-primary"></i>
+                <span>Select any filter above, click a metric chip in Column 1, or click a chart segment in Column 2 to reveal the matching engineers in this view.</span>
+              </div>
+              <div class="collapsed-actions">
+                <button class="btn btn-xs btn-outline" onclick="drillByBilling('Bench')">
+                  <i class="fas fa-user-clock text-danger"></i> View Bench (<span id="promptBenchCount">4</span>)
+                </button>
+                <button class="btn btn-xs btn-primary" onclick="toggleShowAllRoster(true)">
+                  <i class="fas fa-list"></i> Show All Roster (<span id="promptAllCount">51</span>)
+                </button>
+              </div>
+            </div>
+
+            <!-- Expanded Data Table State -->
+            <div class="card row2-expanded-card" id="row2ExpandedCard" style="display: none;">
+              <div class="row2-table-header">
+                <div class="row2-title-group">
+                  <h3 class="row2-title" id="rosterTableTitle">Filtered Engineering Cohort</h3>
+                  <span class="badge badge-active" id="rosterTableCountBadge">0 Engineers</span>
+                </div>
+                <div class="table-actions">
+                  <div class="table-search-wrap compact-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="rosterSearch" placeholder="Filter this list..." onkeyup="filterRosterTable()">
+                  </div>
+                  <button class="btn btn-xs btn-primary" onclick="openAddEmployeeModal()">
+                    <i class="fas fa-plus"></i> Add
+                  </button>
+                  <button class="btn btn-xs btn-outline" onclick="collapseRow2ToOverview()" title="Collapse table back to overview">
+                    <i class="fas fa-compress-alt"></i> Collapse
+                  </button>
+                </div>
+              </div>
+
+              <div class="row2-table-scroll">
+                <table class="data-table compact-data-table" id="rosterTable">
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Practice</th>
+                      <th>Designation</th>
+                      <th>Location</th>
+                      <th>Project Assignment</th>
+                      <th>Billing Status</th>
+                      <th>Certs</th>
+                      <th style="text-align: right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rosterTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= PAGE 2: ENGINEERING ROSTER DIRECTORY ================= -->
+      <section class="page" id="page-employees">
+        <!-- Directory Filter Bar -->
+        <div class="directory-filter-bar card">
+          <div class="filter-inputs-grid">
+            <div class="filter-item">
+              <label>Search:</label>
+              <input type="text" id="dirSearch" placeholder="Name, ID, skill, account..." onkeyup="applyDirectoryFilters()">
+            </div>
+            <div class="filter-item">
+              <label>Practice:</label>
+              <select id="dirFilterPractice" onchange="applyDirectoryFilters()">
+                <option value="All">All Practices</option>
+                <option value="Dev">Salesforce Dev</option>
+                <option value="QA">QA & Automation</option>
+                <option value="BA">Business Analysis</option>
+                <option value="DevOps">Salesforce DevOps</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>Location:</label>
+              <select id="dirFilterLocation" onchange="applyDirectoryFilters()">
+                <option value="All">All Locations</option>
+                <option value="USA">USA</option>
+                <option value="Hyderabad">Hyderabad</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Remote">Remote</option>
+                <option value="Bengaluru">Bengaluru</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>Workplace:</label>
+              <select id="dirFilterWorkplace" onchange="applyDirectoryFilters()">
+                <option value="All">All Workplaces</option>
+                <option value="Onsite">Onsite (USA)</option>
+                <option value="Offshore">Offshore (India)</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>Billing Status:</label>
+              <select id="dirFilterBilling" onchange="applyDirectoryFilters()">
+                <option value="All">All Statuses</option>
+                <option value="Billed">Billed</option>
+                <option value="Mapped">Mapped</option>
+                <option value="Bench">Bench</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Directory Table Card -->
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="directoryTable">
+              <thead>
+                <tr>
+                  <th>Engineer</th>
+                  <th>Designation</th>
+                  <th>Practice</th>
+                  <th>Location</th>
+                  <th>Experience</th>
+                  <th>Project Assignment</th>
+                  <th>Billing Status</th>
+                  <th>Salesforce Certs</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="directoryTableBody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 3: UTILIZATION TIMELINE MATRIX ================= -->
+      <section class="page" id="page-resources">
+        <div class="page-title-bar matrix-legend-bar" style="justify-content: flex-start; padding: 2px 0 12px;">
+          <div class="matrix-legend-pills">
+            <span class="code-pill code-i">Interns (I)</span>
+            <span class="code-pill code-b">Billed (B)</span>
+            <span class="code-pill code-m">Mapped (M)</span>
+            <span class="code-pill code-pb">Projected Billing (PB)</span>
+            <span class="code-pill code-ad">Accelerators Dedicated (AD)</span>
+            <span class="code-pill code-bg">Blue Gamma (BG)</span>
+            <span class="code-pill code-bgs">Blue Gamma Support (BGS)</span>
+            <span class="code-pill code-ba">Bench + Accelerators (BA)</span>
+            <span class="code-pill code-bh">Bench (BH)</span>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-card-header">
+            <div>
+              <h3 class="table-title">Monthly Allocation Grid</h3>
+              <p class="table-sub" id="matrixMemberCountSub">50 Active Engineering Team Members</p>
+            </div>
+            <div class="table-actions">
+              <div class="matrix-filter-pill-group" style="display:flex; align-items:center; gap:6px;">
+                <label for="matrixStatusFilter" style="font-size:12px; font-weight:600; color:var(--neutral-600);">Team Pool:</label>
+                <select id="matrixStatusFilter" onchange="onMatrixStatusFilterChange(this.value)" class="form-select-sm" style="font-size:12px; padding:4px 8px; border-radius:6px; border:1px solid var(--neutral-300); background:#fff; font-weight:500;">
+                  <option value="Active" selected>Active Engineering (50)</option>
+                  <option value="In-Active">In-Active Engineering (25)</option>
+                  <option value="All">All Engineering Team (75)</option>
+                </select>
+              </div>
+              <label class="matrix-hours-toggle" for="matrixHoursToggle" title="Toggle between assignment codes and Jan–May 2026 summary total hours where applicable">
+                <span class="matrix-toggle-text">Show Hours</span>
+                <span class="switch switch-sm">
+                  <input type="checkbox" id="matrixHoursToggle" onchange="toggleMatrixHoursView(this.checked)">
+                  <span class="slider round"></span>
+                </span>
+              </label>
+              <div class="table-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="matrixSearch" placeholder="Search engineer, skill, practice, project..." oninput="onMatrixSearchInput(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table matrix-table" id="matrixTable">
+              <thead>
+                <tr id="matrixHeaderRow">
+                  <th class="matrix-th-eng">Engineer</th>
+                  <th class="matrix-th-practice">Practice</th>
+                  <th class="matrix-th-loc">Location</th>
+                  <th class="matrix-th-proj">Current Project</th>
+                  <th class="matrix-th-notes">Notes</th>
+                  <!-- Monthly headers Aug-25 to Nov-26 injected via JS -->
+                </tr>
+              </thead>
+              <tbody id="matrixTableBody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 4: PROJECTS REPO ================= -->
+      <section class="page" id="page-projects">
+        <div class="page-title-bar" style="justify-content: flex-end; padding: 2px 0 10px;">
+          <div class="project-summary-badges">
+            <span class="badge badge-active" id="projActiveCount">47 Active Projects</span>
+            <span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d;" id="projReviewCount"><i class="fas fa-clock"></i> 8 Needs Review</span>
+            <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" id="projClosedCount">0 Closed</span>
+            <span class="badge" style="background:#e0f2fe; color:#0369a1;" id="projTotalCount">55 Total Pairs</span>
+          </div>
+        </div>
+
+        <!-- Project Allocation Summary Chart Card -->
+        <div class="card project-chart-card" id="projectSummaryChartCard">
+          <div class="project-chart-header">
+            <div class="project-chart-title-wrap">
+              <span class="project-chart-title">
+                <i class="fas fa-chart-bar text-primary"></i> Resource Allocation Summary
+              </span>
+              <span class="project-chart-sub">Active engineering team mapped vs. billed distribution across accounts &amp; projects</span>
+            </div>
+            <div class="project-chart-controls">
+              <div class="chart-mode-pill-group">
+                <button type="button" class="chart-pill-btn active" id="btnChartModeProject" onclick="setProjectChartGrouping('project')">
+                  <i class="fas fa-folder"></i> By Project
+                </button>
+                <button type="button" class="chart-pill-btn" id="btnChartModeAccount" onclick="setProjectChartGrouping('account')">
+                  <i class="fas fa-building"></i> By Account
+                </button>
+              </div>
+              <div class="project-chart-kpis">
+                <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:600;" title="Total Billed Delivery Engineers">
+                  <i class="fas fa-check-circle"></i> <strong id="projChartBilledCount">43</strong> Billed
+                </span>
+                <span class="badge" style="background:#f3e8ff; color:#6b21a8; font-weight:600;" title="Total Mapped Delivery Engineers">
+                  <i class="fas fa-link"></i> <strong id="projChartMappedCount">3</strong> Mapped
+                </span>
+                <span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:600;" title="Total Bench Delivery Engineers">
+                  <i class="fas fa-user-clock"></i> <strong id="projChartBenchCount">4</strong> Bench
+                </span>
+              </div>
+              <button type="button" class="btn btn-xs btn-outline" id="btnToggleChartCollapse" onclick="toggleProjectChartCollapse()" title="Minimize / Expand Summary Chart">
+                <i class="fas fa-chevron-up" id="chartCollapseIcon"></i>
+              </button>
+            </div>
+          </div>
+          <div class="project-chart-body" id="projectChartBody">
+            <div class="project-chart-canvas-wrap">
+              <canvas id="projectResourceChart"></canvas>
+            </div>
+            <div class="project-chart-footer">
+              <span class="chart-hint-text"><i class="fas fa-mouse-pointer text-primary"></i> Click any project or account bar to filter the repository table below.</span>
+              <span id="chartActiveFilterPill" class="chart-active-filter-pill" style="display: none;" onclick="clearProjectChartFilter()">
+                Filtered by: <strong id="chartFilterName"></strong> <i class="fas fa-times-circle"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Filters -->
+        <div class="directory-filter-bar card">
+          <div class="filter-inputs-grid">
+            <div class="filter-item">
+              <label>Search Project:</label>
+              <input type="text" id="projSearch" placeholder="Project name, client, manager..." onkeyup="applyProjectFilters()">
+            </div>
+            <div class="filter-item">
+              <label>Status:</label>
+              <select id="projFilterStatus" onchange="applyProjectFilters()">
+                <option value="All">All Statuses (55)</option>
+                <option value="Active">Active (47)</option>
+                <option value="Review">Needs Review (8)</option>
+                <option value="Closed">Closed (0)</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>Billing Group:</label>
+              <select id="projFilterGroup" onchange="applyProjectFilters()">
+                <option value="All">All Groups</option>
+                <option value="Capex">CapEx</option>
+                <option value="Opex">OpEx</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>Billing Type:</label>
+              <select id="projFilterType" onchange="applyProjectFilters()">
+                <option value="All">All Types</option>
+                <option value="T&M">T&M</option>
+                <option value="Fixed Bid">Fixed Bid</option>
+                <option value="Bench">Bench / Internal</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="projectsTable">
+              <thead>
+                <tr>
+                  <th>Account / Client</th>
+                  <th>Project Name</th>
+                  <th>Status</th>
+                  <th>Contract</th>
+                  <th>Timeline (Start &rarr; Cal End)</th>
+                  <th>Headcount</th>
+                  <th>Billing Group</th>
+                  <th>Billing Type</th>
+                  <th>Project Manager</th>
+                  <th>Remarks / Notes</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="projectsTableBody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 5: CERTIFICATIONS HUB ================= -->
+      <section class="page" id="page-certifications">
+        <!-- Cert Track Cards -->
+        <div class="cert-track-showcase" id="certShowcaseGrid">
+          <!-- Injected via JavaScript -->
+        </div>
+
+        <!-- Cert Search & Engineer Roster -->
+        <div class="card table-card" style="margin-top: 24px;">
+          <div class="table-card-header">
+            <div>
+              <h3 class="table-title">Certified Engineers Directory</h3>
+              <p class="table-sub">Search by credential name (e.g. "Application Architect", "Agentforce", "OmniStudio")</p>
+            </div>
+            <div class="table-search-wrap">
+              <i class="fas fa-search"></i>
+              <input type="text" id="certSearchInput" placeholder="Search certs or skills..." onkeyup="filterCertTable()">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="certTable">
+              <thead>
+                <tr>
+                  <th>Engineer</th>
+                  <th>Practice</th>
+                  <th>Location</th>
+                  <th>Total Certs</th>
+                  <th>Salesforce Certifications Held</th>
+                  <th>Key Skills</th>
+                </tr>
+              </thead>
+              <tbody id="certTableBody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAGE 6: HIRING & RECRUITMENT PIPELINE ================= -->
+      <section class="page" id="page-hiring">
+        <!-- Page Actions / Manager Bar -->
+        <div class="page-title-bar" style="justify-content: flex-end; padding: 2px 0 10px;">
+          <div class="project-summary-badges">
+            <span class="badge" style="background:#e0f2fe; color:#0369a1;"><i class="fas fa-user-tie"></i> Hiring Mgr: Rajesh Vedula</span>
+          </div>
+        </div>
+
+        <!-- Role-Specific KPI Cards: Positions Opened, Offers Rolled Out, Joined -->
+        <div class="hiring-kpi-grid role-kpi-grid">
+          <div class="card hiring-kpi-card">
+            <div class="kpi-tile-icon" style="background:#e0e7ff; color:var(--primary);"><i class="fas fa-briefcase"></i></div>
+            <div class="hiring-kpi-content">
+              <span class="hiring-kpi-label">Positions Opened</span>
+              <strong class="hiring-kpi-val" id="kpiRolePositions">5</strong>
+              <span class="hiring-kpi-sub" id="kpiRolePositionsSub">Sr Salesforce Engineer &bull; Open Target</span>
+            </div>
+          </div>
+          <div class="card hiring-kpi-card">
+            <div class="kpi-tile-icon" style="background:#fef3c7; color:#d97706;"><i class="fas fa-envelope-open-text"></i></div>
+            <div class="hiring-kpi-content">
+              <span class="hiring-kpi-label">Offers Rolled Out</span>
+              <strong class="hiring-kpi-val" id="kpiRoleOffered">3</strong>
+              <span class="hiring-kpi-sub" id="kpiRoleOfferedSub">3 Offers Extended (2 Dropouts)</span>
+            </div>
+          </div>
+          <div class="card hiring-kpi-card">
+            <div class="kpi-tile-icon" style="background:#dcfce7; color:#15803d;"><i class="fas fa-handshake"></i></div>
+            <div class="hiring-kpi-content">
+              <span class="hiring-kpi-label">Joined</span>
+              <strong class="hiring-kpi-val" id="kpiRoleJoined">1</strong>
+              <span class="hiring-kpi-sub" id="kpiRoleJoinedSub">1 Candidate Successfully Onboarded</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role Filter Selector Pills (Only specific roles, no 'All Requisitions') -->
+        <div class="card hiring-filter-card">
+          <div class="hiring-filter-header">
+            <span class="hiring-filter-label"><i class="fas fa-filter text-primary"></i> Filter by Requisition:</span>
+            <div class="hiring-role-pills" id="hiringRolePills">
+              <button type="button" class="hiring-pill-btn active" data-role="REQ-001" onclick="setHiringRoleFilter('REQ-001')">
+                <i class="fab fa-salesforce text-primary"></i> Sr Salesforce Engineer (5 Positions)
+              </button>
+              <button type="button" class="hiring-pill-btn" data-role="REQ-002" onclick="setHiringRoleFilter('REQ-002')">
+                <i class="fas fa-vial text-success"></i> Sr Quality Engineer (2 Positions)
+              </button>
+              <button type="button" class="hiring-pill-btn" data-role="REQ-003" onclick="setHiringRoleFilter('REQ-003')">
+                <i class="fas fa-sitemap text-purple"></i> Salesforce Technical Architect (2 Positions)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= THE 2 FUNNEL CHARTS ROW ================= -->
+        <div class="hiring-funnels-grid">
+          <!-- FUNNEL CHART 1: Selection & Conversion Funnel -->
+          <div class="card hiring-funnel-card" id="cardFunnel1">
+            <div class="funnel-card-header">
+              <div class="funnel-header-title-wrap">
+                <span class="funnel-card-title">
+                  <i class="fas fa-filter text-success"></i> 1. Candidate Selection Funnel
+                </span>
+              </div>
+              <div class="funnel-header-actions">
+                <div class="chart-mode-pill-group">
+                  <button type="button" class="chart-pill-btn active" id="btnF1ViewFunnel" onclick="setFunnel1View('funnel')">
+                    <i class="fas fa-filter"></i> Funnel
+                  </button>
+                  <button type="button" class="chart-pill-btn" id="btnF1ViewChart" onclick="setFunnel1View('chart')">
+                    <i class="fas fa-chart-bar"></i> Bars
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="funnel-card-body">
+              <div class="funnel-visual-wrap" id="funnel1VisualContainer">
+                <!-- Dynamically injected Funnel 1 tiers -->
+              </div>
+              <div class="funnel-chart-wrap" id="funnel1ChartContainer" style="display: none; height: 260px;">
+                <canvas id="chartCanvasFunnel1"></canvas>
+              </div>
+            </div>
+
+            <div class="funnel-card-footer">
+              <span class="funnel-footer-stat"><i class="fas fa-check-double text-success"></i> Final Conversion: <strong id="f1ConversionRate">11.1%</strong></span>
+              <span class="funnel-footer-stat"><i class="fas fa-user-tag text-purple"></i> Offer Acceptance: <strong id="f1OfferRate">33.3%</strong></span>
+            </div>
+          </div>
+
+          <!-- FUNNEL CHART 2: Submissions & Pending Schedule Pipeline -->
+          <div class="card hiring-funnel-card" id="cardFunnel2">
+            <div class="funnel-card-header">
+              <div class="funnel-header-title-wrap">
+                <span class="funnel-card-title">
+                  <i class="fas fa-hourglass-half text-primary"></i> 2. Scheduling &amp; Backlog Funnel
+                </span>
+              </div>
+              <div class="funnel-header-actions">
+                <div class="chart-mode-pill-group">
+                  <button type="button" class="chart-pill-btn active" id="btnF2ViewFunnel" onclick="setFunnel2View('funnel')">
+                    <i class="fas fa-filter"></i> Funnel
+                  </button>
+                  <button type="button" class="chart-pill-btn" id="btnF2ViewChart" onclick="setFunnel2View('chart')">
+                    <i class="fas fa-chart-bar"></i> Bars
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="funnel-card-body">
+              <div class="funnel-visual-wrap" id="funnel2VisualContainer">
+                <!-- Dynamically injected Funnel 2 tiers -->
+              </div>
+              <div class="funnel-chart-wrap" id="funnel2ChartContainer" style="display: none; height: 260px;">
+                <canvas id="chartCanvasFunnel2"></canvas>
+              </div>
+            </div>
+
+            <div class="funnel-card-footer">
+              <span class="funnel-footer-stat"><i class="fas fa-clock text-amber"></i> Scheduling Backlog: <strong id="f2PendingTotal">6 Queued</strong></span>
+              <span class="funnel-footer-stat"><i class="fas fa-bolt text-primary"></i> Schedule Velocity: <strong id="f2ScheduledRate">85.3%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= CANDIDATE TRACKER & ACTIVITY STREAM ================= -->
+        <div class="card candidate-stream-card" style="margin-top: 14px; margin-bottom: 24px;">
+          <div class="candidate-stream-header">
+            <div>
+              <h3 class="table-title"><i class="fas fa-clipboard-list text-primary"></i> Candidate Pipeline Activity &amp; Status Log</h3>
+              <p class="table-sub">Candidate updates, interview rounds, and statuses for highlighted role</p>
+            </div>
+            <div class="table-actions">
+              <div class="table-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="hiringCandidateSearchInput" placeholder="Search candidate, status, notes..." oninput="filterCandidateStream(this.value)">
+              </div>
+              <span class="badge badge-active" id="candidateCountBadge">6 Candidates</span>
+            </div>
+          </div>
+          <div class="candidate-cards-grid" id="candidateCardsGrid">
+            <!-- Dynamically populated via JavaScript -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= ADD EMPLOYEE MODAL ================= -->
+  <div class="modal-backdrop" id="addEmployeeModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" id="addEmpModalIcon"><i class="fas fa-user-plus text-primary"></i></div>
+          <div>
+            <h2 class="modal-title" id="addEmpModalTitle">Add New Engineering Employee</h2>
+            <p class="modal-sub" id="addEmpModalSub">Add a team member to the active engineering pool with assignment details</p>
+          </div>
+        </div>
+        <button class="icon-btn modal-close-btn" onclick="closeAddEmployeeModal()" aria-label="Close modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form id="addEmployeeForm" onsubmit="handleEmployeeSubmit(event)">
+        <div class="modal-body">
+          <div class="form-grid">
+            <!-- SECTION 1: PRIMARY IDENTITY & ORGANIZATION -->
+            <div class="form-section-divider">
+              <i class="fas fa-id-card text-primary"></i> 1. Primary Identity &amp; Organization
+            </div>
+
+            <div class="form-group">
+              <label for="empIdInput">Employee ID <span class="required">*</span></label>
+              <input type="text" id="empIdInput" placeholder="e.g. B5G0136" required>
+              <span class="form-hint">Unique Employee Identifier</span>
+            </div>
+
+            <div class="form-group">
+              <label>Employment Status <span class="required">*</span></label>
+              <div class="status-radio-pill-group">
+                <label class="status-radio-card selected-active" id="labelStatusActive">
+                  <input type="radio" name="empStatusRadio" value="Active" checked onchange="setEmpModalStatus('Active')">
+                  <span><i class="fas fa-check-circle text-success"></i> Active</span>
+                </label>
+                <label class="status-radio-card" id="labelStatusInactive">
+                  <input type="radio" name="empStatusRadio" value="In-Active" onchange="setEmpModalStatus('In-Active')">
+                  <span><i class="fas fa-times-circle text-danger"></i> In-Active</span>
+                </label>
+              </div>
+              <input type="hidden" id="empStatus" value="Active">
+            </div>
+
+            <div class="form-group">
+              <label for="empFirstName">First Name <span class="required">*</span></label>
+              <input type="text" id="empFirstName" placeholder="First name" required>
+            </div>
+
+            <div class="form-group">
+              <label for="empLastName">Last Name</label>
+              <input type="text" id="empLastName" placeholder="Last name">
+            </div>
+
+            <div class="form-group">
+              <label for="empTrailheadEmail">Trailhead Email</label>
+              <input type="email" id="empTrailheadEmail" placeholder="trailhead@gmail.com">
+            </div>
+
+            <div class="form-group">
+              <label for="empEmail">Email Address</label>
+              <input type="email" id="empEmail" placeholder="name@blue5green.com">
+            </div>
+
+            <div class="form-group">
+              <label for="empGender">Gender</label>
+              <select id="empGender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Not Specified">Not Specified</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empDepartment">Department</label>
+              <select id="empDepartment">
+                <option value="Engineering - Salesforce Development">Engineering - Salesforce Development</option>
+                <option value="Engineering - QA">Engineering - QA</option>
+                <option value="Engineering - Salesforce BA">Engineering - Salesforce BA</option>
+                <option value="Engineering - Salesforce DevOps">Engineering - Salesforce DevOps</option>
+                <option value="Engineering - Salesforce Services">Engineering - Salesforce Services</option>
+                <option value="Engineering - nCino">Engineering - nCino</option>
+                <option value="Operations">Operations</option>
+                <option value="Finance">Finance</option>
+                <option value="Human Resource">Human Resource</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Sales">Sales</option>
+                <option value="Talent Acquisition">Talent Acquisition</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empDesignation">Designation <span class="required">*</span></label>
+              <input type="text" id="empDesignation" placeholder="e.g. Lead Software Engineer" required>
+            </div>
+
+            <div class="form-group">
+              <label for="empPractice">Practice / Discipline <span class="required">*</span></label>
+              <select id="empPractice" required onchange="onPracticeSelectChange(this.value)">
+                <option value="Dev">Salesforce Development</option>
+                <option value="QA">Quality Assurance &amp; Automation</option>
+                <option value="BA">Business Analysis</option>
+                <option value="DevOps">Salesforce DevOps &amp; CI/CD</option>
+                <option value="Leadership">Practice Leadership</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empTeam">Team / Discipline Short</label>
+              <select id="empTeam">
+                <option value="Dev">Dev (Salesforce Development)</option>
+                <option value="QA">QA (Quality Assurance)</option>
+                <option value="BA">BA (Business Analysis)</option>
+                <option value="DevOps">DevOps (CI/CD)</option>
+                <option value="Leadership">Leadership</option>
+                <option value="ETL">ETL</option>
+                <option value="Mulesoft">Mulesoft</option>
+                <option value="Operations">Operations</option>
+                <option value="Finance">Finance</option>
+                <option value="Human Resource">Human Resource</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Sales">Sales</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="empReportingTo">Reporting Manager</label>
+              <select id="empReportingTo">
+                <option value="Balaji G">Balaji G</option>
+                <option value="Rajesh Vedula">Rajesh Vedula</option>
+                <option value="Dhan">Dhan</option>
+                <option value="Anil Kumar">Anil Kumar</option>
+                <option value="Praveen Kumar R">Praveen Kumar R</option>
+                <option value="Satish">Satish</option>
+                <option value="Sravan Kumar">Sravan Kumar</option>
+                <option value="Haribabu Sannikanti">Haribabu Sannikanti</option>
+                <option value="Amar">Amar</option>
+                <option value="Kalesha Vali">Kalesha Vali</option>
+                <option value="Kanishka">Kanishka</option>
+                <option value="Shanmukh Garapati">Shanmukh Garapati</option>
+                <option value="Venkat Sai">Venkat Sai</option>
+                <option value="Ruby">Ruby</option>
+                <option value="Engineering Leadership">Engineering Leadership</option>
+              </select>
+            </div>
+
+            <!-- SECTION 2: WORKPLACE, ACCOUNT & ALLOCATION -->
+            <div class="form-section-divider">
+              <i class="fas fa-briefcase text-primary"></i> 2. Workplace, Account &amp; Project Allocation
+            </div>
+
+            <div class="form-group">
+              <label for="empAccount">Account / Client</label>
+              <select id="empAccount" onchange="onModalAccountChange(this.value)">
+                <option value="PGIM">PGIM</option>
+                <option value="Salesforce">Salesforce</option>
+                <option value="Cognizant">Cognizant</option>
+                <option value="CTS">CTS</option>
+                <option value="Natixis">Natixis</option>
+                <option value="Zensar">Zensar</option>
+                <option value="CanadaLife">CanadaLife</option>
+                <option value="Centene">Centene</option>
+                <option value="Oregon">Oregon</option>
+                <option value="OrthoTech">OrthoTech</option>
+                <option value="LUWA">LUWA</option>
+                <option value="Blue Gamma">Blue Gamma</option>
+                <option value="Internal">Internal</option>
+                <option value="Bench">Bench</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empProjectAssignment">Project Assignment</label>
+              <select id="empProjectAssignment">
+                <option value="Bench / Unassigned">Bench / Unassigned</option>
+                <option value="PGIM">PGIM</option>
+                <option value="Cynegry">Cynegry</option>
+                <option value="Axis Bank">Axis Bank</option>
+                <option value="CanadaLife">CanadaLife</option>
+                <option value="Centene">Centene</option>
+                <option value="Oregon">Oregon</option>
+                <option value="LUWA">LUWA</option>
+                <option value="Manulife">Manulife</option>
+                <option value="Manulife - GA">Manulife - GA</option>
+                <option value="Blue Gamma">Blue Gamma</option>
+                <option value="OrthoTech">OrthoTech</option>
+                <option value="NBME">NBME</option>
+                <option value="Natixis">Natixis</option>
+                <option value="NiSource">NiSource</option>
+                <option value="Marriott">Marriott</option>
+                <option value="Mars">Mars</option>
+                <option value="Mars TPM">Mars TPM</option>
+                <option value="McKesson">McKesson</option>
+                <option value="City of LA">City of LA</option>
+                <option value="Chobani">Chobani</option>
+                <option value="Centrica">Centrica</option>
+                <option value="Expedia">Expedia</option>
+                <option value="Entergy">Entergy</option>
+                <option value="Edward Jones">Edward Jones</option>
+                <option value="DHS">DHS</option>
+                <option value="Federal">Federal</option>
+                <option value="Fisher Investments">Fisher Investments</option>
+                <option value="Fortra">Fortra</option>
+                <option value="IRS">IRS</option>
+                <option value="IRS - MS Integrations">IRS - MS Integrations</option>
+                <option value="Kohler">Kohler</option>
+                <option value="Kraft">Kraft</option>
+                <option value="Lumen">Lumen</option>
+                <option value="Prudential">Prudential</option>
+                <option value="QL Leidos QTC">QL Leidos QTC</option>
+                <option value="Spark">Spark</option>
+                <option value="T-Mobile">T-Mobile</option>
+                <option value="TKE">TKE</option>
+                <option value="UA-MCP/DC-CSG">UA-MCP/DC-CSG</option>
+                <option value="Veeam">Veeam</option>
+                <option value="Veenam Software">Veenam Software</option>
+                <option value="Xylem">Xylem</option>
+                <option value="ABUS">ABUS</option>
+                <option value="ADT">ADT</option>
+                <option value="AIA">AIA</option>
+                <option value="AIN">AIN</option>
+                <option value="AJG">AJG</option>
+                <option value="Airtel">Airtel</option>
+                <option value="Amadeus">Amadeus</option>
+                <option value="Amfam">Amfam</option>
+                <option value="Apple">Apple</option>
+                <option value="CSG">CSG</option>
+                <option value="CSG-Project">CSG-Project</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empBillingStatus">Billing Status <span class="required">*</span></label>
+              <select id="empBillingStatus" required>
+                <option value="Billed">Billed</option>
+                <option value="Mapped">Mapped (Pipeline)</option>
+                <option value="Bench">Bench / Available</option>
+                <option value="Leadership">Leadership</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empWorkplace">Workplace Type</label>
+              <select id="empWorkplace">
+                <option value="Offshore">Offshore (India Delivery Centers)</option>
+                <option value="Onsite">Onsite (USA / Client Locations)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empLocation">Work Location City <span class="required">*</span></label>
+              <select id="empLocation" required>
+                <option value="Hyderabad">Hyderabad Delivery Center (Offshore)</option>
+                <option value="USA">USA Onsite (Client Locations)</option>
+                <option value="Chennai">Chennai Delivery Center (Offshore)</option>
+                <option value="Remote">Remote (India)</option>
+                <option value="Bengaluru">Bengaluru Delivery Center (Offshore)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empType">Employment Type</label>
+              <select id="empType">
+                <option value="FTE">FTE (Full Time Employee)</option>
+                <option value="Consultant">Consultant / Contractor</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empContractType">Contract Type</label>
+              <select id="empContractType">
+                <option value="SOW">SOW</option>
+                <option value="PO">PO</option>
+                <option value="N/A">N/A</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empStartDate">Project Start Date</label>
+              <input type="date" id="empStartDate">
+            </div>
+
+            <div class="form-group">
+              <label for="empEndDate">Project End Date</label>
+              <input type="date" id="empEndDate">
+            </div>
+
+            <div class="form-group">
+              <label for="empCalEndDate">Calculated End Date</label>
+              <input type="date" id="empCalEndDate">
+            </div>
+
+            <div class="form-group">
+              <label for="empBudgetHours">Budget Hours</label>
+              <input type="number" step="1" id="empBudgetHours" placeholder="e.g. 2960">
+            </div>
+
+            <!-- SECTION 3: TENURE, DATES & EXPERIENCE -->
+            <div class="form-section-divider">
+              <i class="fas fa-calendar-alt text-primary"></i> 3. Tenure, Dates &amp; Experience Level
+            </div>
+
+            <div class="form-group">
+              <label for="empDOJ">B5G Date of Joining (B5G DOJ)</label>
+              <input type="date" id="empDOJ">
+            </div>
+
+            <div class="form-group">
+              <label for="empDOR">Date of Relieving (DOR)</label>
+              <input type="date" id="empDOR">
+            </div>
+
+            <div class="form-group">
+              <label for="empFirstJobDOJ">First Job Date of Joining (Career Start)</label>
+              <input type="date" id="empFirstJobDOJ">
+            </div>
+
+            <div class="form-group">
+              <label for="empDOJOld">B5G DOJ (Old / Previous Rehire)</label>
+              <input type="date" id="empDOJOld">
+            </div>
+
+            <div class="form-group">
+              <label for="empB5GExp">B5G Experience (Years)</label>
+              <input type="number" step="0.1" id="empB5GExp" placeholder="e.g. 2.1">
+            </div>
+
+            <div class="form-group">
+              <label for="empTotalExp">Total Overall Experience (Years)</label>
+              <input type="number" step="0.1" id="empTotalExp" placeholder="e.g. 8.5">
+            </div>
+
+            <!-- SECTION 4: RECRUITMENT & INTERVIEW EVALUATION -->
+            <div class="form-section-divider">
+              <i class="fas fa-user-check text-primary"></i> 4. Recruitment &amp; Evaluation Panel (Source, L1, L2, L3)
+            </div>
+
+            <div class="form-group">
+              <label for="empSource">Sourcing Channel / Source</label>
+              <input type="text" id="empSource" placeholder="e.g. Direct, Referral, Campus, Vendor">
+            </div>
+
+            <div class="form-group">
+              <label for="empL1">L1 Interviewer / Panelist</label>
+              <input type="text" id="empL1" placeholder="e.g. Satish / Sravan / Praveen">
+            </div>
+
+            <div class="form-group">
+              <label for="empL2">L2 Interviewer / Panelist</label>
+              <input type="text" id="empL2" placeholder="e.g. Balaji / Rajesh / Hari Babu">
+            </div>
+
+            <div class="form-group">
+              <label for="empL3">L3 Interviewer / Panelist</label>
+              <input type="text" id="empL3" placeholder="e.g. Dhan / Balaji / Rajesh">
+            </div>
+
+            <div class="form-group">
+              <label for="empCycle2324">2023-2024 Appraisal Cycle</label>
+              <select id="empCycle2324">
+                <option value="N/A">N/A</option>
+                <option value="Y">Y (Completed)</option>
+                <option value="N">N</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="empCycle2425">2024-2025 Appraisal Cycle</label>
+              <select id="empCycle2425">
+                <option value="N/A">N/A</option>
+                <option value="Y">Y (Completed)</option>
+                <option value="N">N</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="empPLCAccess">PLC Access</label>
+              <select id="empPLCAccess">
+                <option value="Y">Y (Granted)</option>
+                <option value="N">N</option>
+                <option value="N/A">N/A</option>
+              </select>
+            </div>
+
+            <!-- SECTION 5: CERTIFICATIONS, SKILLS & COMMENTS -->
+            <div class="form-section-divider">
+              <i class="fas fa-certificate text-primary"></i> 5. Certifications, Skills &amp; Comments
+            </div>
+
+            <div class="form-group full-width">
+              <div class="cert-picker-header">
+                <label>Salesforce Certifications (Select 1 or more credentials)</label>
+                <div class="cert-picker-actions">
+                  <span class="cert-counter-badge" id="certSelectedCountBadge">0 Selected</span>
+                  <button type="button" class="btn btn-xs btn-outline" onclick="clearAllCertSelections()">Clear All</button>
+                </div>
+              </div>
+
+              <!-- Selected Certifications Chips -->
+              <div class="cert-selected-chips-wrap" id="certSelectedChipsWrap">
+                <span class="cert-empty-hint" id="certEmptyHint">No certifications selected. Use the multi-select dropdown below to add credentials.</span>
+              </div>
+
+              <!-- Multi-Select Search & Dropdown Picker -->
+              <div class="cert-multi-select-box" id="certMultiSelectBox">
+                <div class="cert-search-input-wrap">
+                  <i class="fas fa-search cert-search-icon"></i>
+                  <input type="text" id="certPickerSearch" placeholder="Click or type to search all 40 certifications..." autocomplete="off" onfocus="openCertDropdown()" oninput="filterCertPickerList(this.value)">
+                  <button type="button" class="cert-toggle-btn" onclick="toggleCertDropdown(event)" title="Toggle certifications dropdown">
+                    <i class="fas fa-chevron-down" id="certDropdownArrow"></i>
+                  </button>
+                </div>
+
+                <!-- Dropdown List Container -->
+                <div class="cert-picker-dropdown" id="certPickerDropdown" style="display: none;">
+                  <div class="cert-track-filters" id="certTrackFilters">
+                    <!-- Track pills injected via JS -->
+                  </div>
+                  <div class="cert-options-scroll" id="certOptionsScroll">
+                    <!-- 40 Certification items with checkboxes injected via JS -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hidden input to maintain seamless compatibility with payload / API -->
+              <input type="hidden" id="empCertifications">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="empSkills">Key Technical Skills &amp; Competencies</label>
+              <input type="text" id="empSkills" placeholder="Apex, LWC, Integrations, FSC, Copado, OmniStudio">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="empNotes">Project &amp; Manager Notes (SOW status, timeline notes)</label>
+              <textarea id="empNotes" rows="2" placeholder="e.g. SOW renewal due Nov 30; Need to check with Dhan on SOW dates"></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="empMappingComments">Resource vs Project Mapping Comments</label>
+              <textarea id="empMappingComments" rows="2" placeholder="e.g. Supporting LUWA; Dual Projects: Oregon, LUWA"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeAddEmployeeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveEmployee">
+            <i class="fas fa-save"></i> Save Employee
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= RESOURCE DETAIL MODAL ================= -->
+  <div class="modal-backdrop" id="resourceDetailModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="detail-avatar" id="modalEmpAvatar">JD</div>
+          <div>
+            <h2 class="modal-title" id="modalEmpName">John Doe</h2>
+          </div>
+        </div>
+        <div class="modal-header-actions" style="display: flex; align-items: center; gap: 8px;">
+          <button class="icon-btn modal-close-btn" onclick="closeResourceDetailModal()" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="resourceDetailBody">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeResourceDetailModal()">Close</button>
+        <button type="button" class="btn btn-primary" id="btnEditResourceDetail" onclick="openEditFromDetail()">
+          <i class="fas fa-edit"></i> Edit Profile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PROJECT REVIEW & STATUS UPDATE MODAL ================= -->
+  <div class="modal-backdrop" id="projectReviewModal">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background:#fef3c7; color:#b45309;"><i class="fas fa-clipboard-check"></i></div>
+          <div>
+            <h2 class="modal-title" id="projReviewModalTitle">Review Project Status</h2>
+            <p class="modal-sub">Review project duration, mapped resources, and update operational status or notes</p>
+          </div>
+        </div>
+        <button class="icon-btn modal-close-btn" onclick="closeProjectReviewModal()" aria-label="Close modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form id="projectReviewForm" onsubmit="handleProjectReviewSubmit(event)">
+        <div class="modal-body">
+          <input type="hidden" id="reviewProjId">
+          <div class="detail-grid-2" style="margin-bottom: 16px; background:var(--neutral-50); padding:12px; border-radius:var(--radius-md); border:1px solid var(--neutral-200);">
+            <div class="detail-row">Account: <strong id="reviewProjAccount">PGIM</strong></div>
+            <div class="detail-row">Project: <strong id="reviewProjName">PGIM</strong></div>
+            <div class="detail-row">Timeline: <strong id="reviewProjTimeline">2025-08-01 &rarr; 2026-12-31</strong></div>
+            <div class="detail-row">Headcount: <strong id="reviewProjHeadcount">12 Resources</strong></div>
+          </div>
+
+          <div class="form-group full-width" style="margin-bottom: 14px;">
+            <label for="reviewProjStatus" style="font-weight: 600;">Project Status <span class="required">*</span></label>
+            <select id="reviewProjStatus" required class="form-select" style="font-size: 13.5px; padding: 8px 12px; width: 100%; border-radius: 6px; border: 1px solid var(--neutral-300);">
+              <option value="Active">Active (Ongoing Engagement)</option>
+              <option value="Review">Review (Calculated End Date Reached / Pending Decision)</option>
+              <option value="Closed">Closed (Concluded / No Longer Active)</option>
+            </select>
+            <span class="form-hint">Mark as Closed if project is no longer active, or Active if extended.</span>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="reviewProjRemarks" style="font-weight: 600;">Project Remarks &amp; Manager Review Notes</label>
+            <textarea id="reviewProjRemarks" rows="3" placeholder="Add renewal notes, extension status, reason for closing, or SOW updates..." style="font-size: 13px; width: 100%; border-radius: 6px; border: 1px solid var(--neutral-300); padding: 8px; font-family: inherit;"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeProjectReviewModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProjectReview">
+            <i class="fas fa-save"></i> Save Project Status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="/app.js?v=20261128_v6"></script>
+</body>
+</html>

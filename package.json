@@ -1,0 +1,14 @@
+{
+  "name": "b5g-resource-management",
+  "version": "1.0.0",
+  "description": "Blue5Green Active Engineering Resource & Utilization Management Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "extract": "node extract-v2.js"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

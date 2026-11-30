@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Logs
+logs/
+*.log
+
+# IDE & OS
+.vscode/
+.gemini/
+.DS_Store
+Thumbs.db
+
+# Scratch & Temporary
+scratch/
+check-*.js
+inspect-*.js
