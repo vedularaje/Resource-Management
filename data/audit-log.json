@@ -1,0 +1,79 @@
+[
+  {
+    "id": "AUDIT-20261130101120-004",
+    "timestamp": "2026-11-30T10:11:20.971Z",
+    "user": "Rajesh Vedula",
+    "role": "HR",
+    "entityType": "Hiring Requisition",
+    "entityId": "HIRING-PIPELINE",
+    "entityName": "Hiring Profiles",
+    "action": "UPDATE",
+    "changes": [
+      {
+        "field": "Requisitions Count",
+        "oldValue": "3",
+        "newValue": "3"
+      }
+    ],
+    "summary": "Hiring profiles and candidate records updated by HR"
+  },
+  {
+    "id": "AUDIT-20261130101120-003",
+    "timestamp": "2026-11-30T10:11:20.936Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Dashboard Notes",
+    "entityId": "NOTES-MAIN",
+    "entityName": "Active Engineer Dashboard Notes",
+    "action": "UPDATE",
+    "changes": [
+      {
+        "field": "contentHtml",
+        "oldValue": "...",
+        "newValue": "Saved rich text notes"
+      }
+    ],
+    "summary": "Dashboard Notes updated by Rajesh Vedula (Delivery)"
+  },
+  {
+    "id": "AUDIT-20261130-145040-001",
+    "timestamp": "2026-11-30T14:50:40.000Z",
+    "user": "Rajesh Vedula",
+    "role": "Admin",
+    "entityType": "System",
+    "entityId": "SYSTEM-BASELINE",
+    "entityName": "Blue5Green Active Engineering Pilot",
+    "action": "BASELINE",
+    "changes": [
+      {
+        "field": "Version",
+        "oldValue": "V0.9-Beta",
+        "newValue": "V1.0-Master"
+      },
+      {
+        "field": "Active Engineering Headcount",
+        "oldValue": "52",
+        "newValue": "51 (50 Delivery + 1 Leadership)"
+      }
+    ],
+    "summary": "Master baseline established on GitHub repository vedularaje/Resource-Management."
+  },
+  {
+    "id": "AUDIT-20261130-150000-002",
+    "timestamp": "2026-11-30T15:00:00.000Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Dashboard",
+    "entityId": "DASHBOARD-VISUALS",
+    "entityName": "Accounts Resource Infographic",
+    "action": "UPDATE",
+    "changes": [
+      {
+        "field": "Column 2 Slot 1",
+        "oldValue": "GEOGRAPHY Pie Chart",
+        "newValue": "ACCOUNTS: FTE vs CONSULTANTS Stacked Bar"
+      }
+    ],
+    "summary": "Replaced redundant Geography chart with Accounts FTE vs Consultants resourcing breakdown."
+  }
+]

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261128_v2">
+  <link rel="stylesheet" href="/styles.css?v=20261130_v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -93,6 +93,30 @@
           <input type="text" id="globalSearch" placeholder="Search engineers, skills, certs, projects..." autocomplete="off">
           <kbd class="search-kbd">/</kbd>
         </div>
+
+        <!-- Role-Based Team Persona Switcher -->
+        <div class="role-selector-wrap" id="roleSelectorWrap">
+          <label for="userRoleSelect" class="role-selector-label"><i class="fas fa-shield-halved"></i> Team Access:</label>
+          <div class="role-select-box">
+            <select id="userRoleSelect" class="role-select" onchange="switchUserRole(this.value)" title="Switch Active Team Persona">
+              <option value="Delivery" selected>Delivery</option>
+              <option value="HR">HR</option>
+              <option value="Operations">Operations</option>
+              <option value="IT Help Desk">IT Help Desk</option>
+              <option value="Finance">Finance</option>
+              <option value="Admin">Admin (Full)</option>
+            </select>
+          </div>
+          <span class="badge badge-role badge-role-delivery" id="topbarRoleBadge">Delivery</span>
+        </div>
+
+        <!-- Audit Trail Launcher -->
+        <button class="btn btn-outline btn-audit" id="btnOpenAuditTrail" onclick="openAuditTrailModal()" title="View System Audit Trail &amp; Governance Log">
+          <i class="fas fa-history"></i>
+          <span>Audit Trail</span>
+          <span class="badge badge-audit-count" id="auditTrailBadgeCount">12</span>
+        </button>
+
         <button class="btn btn-primary" id="btnAddEmployeeTop" onclick="openAddEmployeeModal()">
           <i class="fas fa-user-plus"></i>
           <span>Add Employee</span>
@@ -384,6 +408,67 @@
               </div>
             </div>
 
+          </div>
+
+          <!-- ================= ROW 3: EXECUTIVE & OPERATIONS NOTES (RICH TEXT EDITOR) ================= -->
+          <div class="card dashboard-notes-card" id="dashboardNotesCard">
+            <div class="notes-header">
+              <div class="notes-title-group">
+                <div class="notes-icon-badge"><i class="fas fa-file-pen"></i></div>
+                <div>
+                  <h3 class="notes-title">Active Engineering Executive &amp; Operations Notes</h3>
+                  <p class="notes-subtitle">Rich-text briefing notes, key decisions, milestone alerts &amp; staffing highlights for active engineering</p>
+                </div>
+              </div>
+              <div class="notes-header-actions">
+                <span class="notes-status-badge" id="notesSaveStatus"><i class="fas fa-check-circle"></i> Synced</span>
+                <button type="button" class="btn btn-xs btn-outline" id="btnNotesAddTimestamp" onclick="insertNoteTimestamp()" title="Insert current timestamp">
+                  <i class="far fa-clock"></i> Timestamp
+                </button>
+                <button type="button" class="btn btn-xs btn-primary" id="btnSaveDashboardNotes" onclick="saveDashboardNotes()">
+                  <i class="fas fa-save"></i> Save Notes
+                </button>
+              </div>
+            </div>
+
+            <div class="notes-toolbar" id="notesToolbar">
+              <div class="tb-group">
+                <button type="button" class="tb-btn" onclick="execNoteCmd('bold')" title="Bold (Ctrl+B)"><i class="fas fa-bold"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('italic')" title="Italic (Ctrl+I)"><i class="fas fa-italic"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('underline')" title="Underline (Ctrl+U)"><i class="fas fa-underline"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('strikeThrough')" title="Strikethrough"><i class="fas fa-strikethrough"></i></button>
+              </div>
+              <span class="tb-sep"></span>
+              <div class="tb-group">
+                <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<h3>')" title="Heading 3"><i class="fas fa-heading"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('insertUnorderedList')" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('insertOrderedList')" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+                <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<blockquote>')" title="Quote Block"><i class="fas fa-quote-left"></i></button>
+              </div>
+              <span class="tb-sep"></span>
+              <div class="tb-group">
+                <button type="button" class="tb-tag-btn tag-action" onclick="insertNotePill('action')" title="Insert Action Item Tag">
+                  <i class="fas fa-tasks"></i> + Action
+                </button>
+                <button type="button" class="tb-tag-btn tag-decision" onclick="insertNotePill('decision')" title="Insert Decision Tag">
+                  <i class="fas fa-check-double"></i> + Decision
+                </button>
+                <button type="button" class="tb-tag-btn tag-priority" onclick="insertNotePill('priority')" title="Insert High Priority Tag">
+                  <i class="fas fa-exclamation-triangle"></i> + Priority
+                </button>
+              </div>
+              <span class="tb-sep"></span>
+              <div class="tb-group">
+                <button type="button" class="tb-btn" onclick="execNoteCmd('removeFormat')" title="Clear Formatting"><i class="fas fa-remove-format"></i></button>
+              </div>
+              <div class="notes-meta-right">
+                <span class="notes-last-author" id="notesLastAuthor">Author: Rajesh Vedula (Delivery)</span>
+              </div>
+            </div>
+
+            <div class="notes-editor-wrap">
+              <div class="rich-notes-editor" id="dashboardNotesEditor" contenteditable="true" spellcheck="true" placeholder="Enter executive notes, project allocations, staffing updates, or client remarks here..."></div>
+            </div>
           </div>
 
         </div>
@@ -692,9 +777,20 @@
       <!-- ================= PAGE 6: HIRING & RECRUITMENT PIPELINE ================= -->
       <section class="page" id="page-hiring">
         <!-- Page Actions / Manager Bar -->
-        <div class="page-title-bar" style="justify-content: flex-end; padding: 2px 0 10px;">
-          <div class="project-summary-badges">
+        <div class="page-title-bar" style="justify-content: space-between; align-items: center; padding: 2px 0 10px;">
+          <div class="hiring-actions-left" style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" class="btn btn-primary" id="btnManageHiringProfiles" onclick="openHiringTableModal()">
+              <i class="fas fa-table-cells"></i>
+              <span>Manage Hiring Profiles (Excel Grid)</span>
+            </button>
+            <button type="button" class="btn btn-outline" id="btnQuickAddReq" onclick="addHiringTableRowFromButton()">
+              <i class="fas fa-plus"></i>
+              <span>+ Add Requisition</span>
+            </button>
+          </div>
+          <div class="project-summary-badges" style="display: flex; gap: 8px; align-items: center;">
             <span class="badge" style="background:#e0f2fe; color:#0369a1;"><i class="fas fa-user-tie"></i> Hiring Mgr: Rajesh Vedula</span>
+            <span class="badge" style="background:#f1f5f9; color:#475569;"><i class="fas fa-file-excel"></i> Source: Technology_Hiring_Updates.xlsx</span>
           </div>
         </div>
 
@@ -1380,10 +1476,214 @@
     </div>
   </div>
 
+  <!-- ================= HIRING PIPELINE EXCEL GRID MODAL ================= -->
+  <div class="modal-backdrop" id="hiringTableModal">
+    <div class="modal-dialog modal-xxl hiring-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background:#e0e7ff; color:var(--primary);"><i class="fas fa-table-list"></i></div>
+          <div>
+            <h2 class="modal-title">Manage Hiring Profiles &amp; Requisitions (Excel Grid)</h2>
+            <p class="modal-sub">Aligned directly with <code>Technology_Hiring_Updates.xlsx</code> &bull; 19 Funnel Columns &bull; Edit open positions, interview stages, and candidate logs</p>
+          </div>
+        </div>
+        <div class="modal-header-actions" style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" class="btn btn-xs btn-outline" onclick="addHiringTableRow()">
+            <i class="fas fa-plus"></i> Add Requisition
+          </button>
+          <button type="button" class="icon-btn modal-close-btn" onclick="closeHiringTableModal()" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body hiring-grid-body">
+        <!-- Section 1: Requisitions & Funnel Metrics -->
+        <div class="hiring-section-header">
+          <div>
+            <h4 class="hiring-section-title"><i class="fas fa-briefcase text-primary"></i> 1. Requisitions &amp; Interview Funnel Stages</h4>
+            <span class="hiring-section-desc">Edit positions, submission volume, L1/L2/L3 selection breakdowns, and outcomes</span>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline text-primary" onclick="addHiringTableRow()">
+            <i class="fas fa-plus-circle"></i> Add Requisition Row
+          </button>
+        </div>
+
+        <div class="excel-grid-scroll-wrap">
+          <table class="excel-data-grid" id="hiringRequisitionsTable">
+            <thead>
+              <tr class="excel-super-header">
+                <th colspan="5" class="th-super-req">REQUISITION PROFILE</th>
+                <th colspan="4" class="th-super-l1">L1 INTERVIEW ROUND</th>
+                <th colspan="3" class="th-super-l2">L2 INTERVIEW ROUND</th>
+                <th colspan="3" class="th-super-l3">L3 INTERVIEW ROUND</th>
+                <th colspan="3" class="th-super-outcomes">CONVERSIONS &amp; OUTCOMES</th>
+                <th class="th-super-act">ACTION</th>
+              </tr>
+              <tr class="excel-col-header">
+                <th style="min-width: 170px;">Open Positions (Role)</th>
+                <th style="min-width: 130px;">Hiring Manager</th>
+                <th style="min-width: 110px;">Req Open Date</th>
+                <th style="min-width: 70px;">Positions</th>
+                <th style="min-width: 80px;">Submissions</th>
+
+                <th style="min-width: 65px;" title="L1 Scheduled">Sched</th>
+                <th style="min-width: 65px;" title="L1 Selects">Selects</th>
+                <th style="min-width: 65px;" title="L1 Yet to Schedule">Yet to Sched</th>
+                <th style="min-width: 60px;" title="L1 On Hold">Hold</th>
+
+                <th style="min-width: 65px;" title="L2 Scheduled">Sched</th>
+                <th style="min-width: 65px;" title="L2 Selects">Selects</th>
+                <th style="min-width: 60px;" title="L2 On Hold">Hold</th>
+
+                <th style="min-width: 65px;" title="L3 Scheduled">Sched</th>
+                <th style="min-width: 65px;" title="L3 Selects">Selects</th>
+                <th style="min-width: 60px;" title="L3 On Hold">Hold</th>
+
+                <th style="min-width: 65px; color:#b45309;">Offered</th>
+                <th style="min-width: 65px; color:#dc2626;">Dropouts</th>
+                <th style="min-width: 65px; color:#15803d;">Joined</th>
+                <th style="width: 50px; text-align: center;"></th>
+              </tr>
+            </thead>
+            <tbody id="hiringRequisitionsTableBody">
+              <!-- Rendered via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Section 2: Candidate Pipeline Activity Log -->
+        <div class="hiring-section-header" style="margin-top: 24px;">
+          <div>
+            <h4 class="hiring-section-title"><i class="fas fa-user-clock text-accent"></i> 2. Candidate Pipeline Activity &amp; Status Log</h4>
+            <span class="hiring-section-desc">Active candidates, interview dates, evaluation progress, and manager comments</span>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline text-accent" onclick="addCandidateRow()">
+            <i class="fas fa-plus-circle"></i> Add Candidate Record
+          </button>
+        </div>
+
+        <div class="excel-grid-scroll-wrap" style="max-height: 260px;">
+          <table class="excel-data-grid" id="hiringCandidatesTable">
+            <thead>
+              <tr class="excel-col-header">
+                <th style="min-width: 150px;">Candidate Name</th>
+                <th style="min-width: 170px;">Mapped Requisition / Role</th>
+                <th style="min-width: 160px;">Pipeline Stage / Status</th>
+                <th style="min-width: 120px;">Interview / Action Date</th>
+                <th style="min-width: 250px;">Comments / Candidate Remarks</th>
+                <th style="width: 50px; text-align: center;"></th>
+              </tr>
+            </thead>
+            <tbody id="hiringCandidatesTableBody">
+              <!-- Rendered via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <div class="modal-footer-info text-muted">
+          <i class="fas fa-shield-alt"></i> Changes will be verified and recorded to the system audit trail.
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeHiringTableModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSaveHiringTable" onclick="saveHiringTableChanges()">
+            <i class="fas fa-save"></i> Save All Pipeline Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SYSTEM AUDIT TRAIL MODAL ================= -->
+  <div class="modal-backdrop" id="auditTrailModal">
+    <div class="modal-dialog modal-xl audit-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background:#ede9fe; color:var(--purple);"><i class="fas fa-shield-halved"></i></div>
+          <div>
+            <h2 class="modal-title">System Audit Trail &amp; Governance Log</h2>
+            <p class="modal-sub">Security tracking across Delivery, HR, Operations, IT Help Desk &amp; Finance team actions</p>
+          </div>
+        </div>
+        <div class="modal-header-actions" style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" class="btn btn-xs btn-outline" onclick="exportAuditCSV()" title="Export current audit log as CSV">
+            <i class="fas fa-download"></i> Export CSV
+          </button>
+          <button type="button" class="icon-btn modal-close-btn" onclick="closeAuditTrailModal()" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body audit-modal-body">
+        <!-- Audit Filter Controls -->
+        <div class="audit-filter-bar">
+          <div class="audit-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" id="auditSearchInput" placeholder="Search by user, employee, project, or field change..." oninput="filterAuditLogs()">
+          </div>
+          <div class="audit-filter-controls">
+            <div class="filter-item-sm">
+              <label>Team Role:</label>
+              <select id="auditRoleFilter" onchange="filterAuditLogs()">
+                <option value="All">All Roles</option>
+                <option value="Delivery">Delivery</option>
+                <option value="HR">HR</option>
+                <option value="Operations">Operations</option>
+                <option value="IT Help Desk">IT Help Desk</option>
+                <option value="Finance">Finance</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div class="filter-item-sm">
+              <label>Entity:</label>
+              <select id="auditEntityFilter" onchange="filterAuditLogs()">
+                <option value="All">All Entities</option>
+                <option value="Employee">Employee</option>
+                <option value="Project">Project</option>
+                <option value="Hiring Requisition">Hiring Requisition</option>
+                <option value="Dashboard Notes">Dashboard Notes</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-xs btn-outline" onclick="refreshAuditLogs()">
+              <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Audit Table -->
+        <div class="audit-table-scroll">
+          <table class="data-table audit-data-table" id="auditLogsTable">
+            <thead>
+              <tr>
+                <th style="min-width: 140px;">Timestamp</th>
+                <th style="min-width: 150px;">User &amp; Team</th>
+                <th style="min-width: 150px;">Target Entity</th>
+                <th style="min-width: 90px;">Action</th>
+                <th style="min-width: 220px;">Modified Fields &amp; Delta</th>
+                <th style="min-width: 200px;">Summary</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogsTableBody">
+              <!-- Rendered via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <span class="text-muted" id="auditLogCountInfo">Showing 0 audit entries</span>
+        <button type="button" class="btn btn-outline" onclick="closeAuditTrailModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261128_v6"></script>
+  <script src="/app.js?v=20261130_v1"></script>
 </body>
 </html>

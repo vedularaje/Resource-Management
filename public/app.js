@@ -38,7 +38,12 @@ const state = {
     projectResource: null,
     funnel1: null,
     funnel2: null
-  }
+  },
+  currentRole: localStorage.getItem('b5g_user_role') || 'Delivery',
+  currentUser: 'Rajesh Vedula',
+  dashboardNotes: null,
+  auditLogs: [],
+  filteredAuditLogs: []
 };
 
 // Initialize Application
@@ -46,7 +51,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initNavigation();
   initGlobalSearch();
   initModalHandlers();
+  initRoleSwitcher();
   await loadInitialData();
+  await loadDashboardNotes();
+  await updateAuditBadgeCount();
 });
 
 function initModalHandlers() {
@@ -63,6 +71,8 @@ function initModalHandlers() {
       closeAddEmployeeModal();
       closeResourceDetailModal();
       closeProjectReviewModal();
+      closeHiringTableModal();
+      closeAuditTrailModal();
     }
   });
 }
@@ -1451,6 +1461,7 @@ function openAddEmployeeModal() {
   initCertMultiSelect();
   closeCertDropdown();
 
+  applyRolePermissionsToForm();
   modal.classList.add('active');
   const fnInput = document.getElementById('empFirstName');
   if (fnInput) fnInput.focus();
@@ -1579,6 +1590,7 @@ function openEditEmployeeModal(empId) {
   setVal('empNotes', eng.notes || '');
   setVal('empMappingComments', eng.mappingComments || '');
 
+  applyRolePermissionsToForm();
   modal.classList.add('active');
 }
 
@@ -1677,9 +1689,16 @@ async function handleEmployeeSubmit(event) {
     const url = isEdit ? `/api/employees/${encodeURIComponent(state.editingEmpId)}` : '/api/employees';
     const method = isEdit ? 'PUT' : 'POST';
 
+    payload._user = state.currentUser;
+    payload._role = state.currentRole;
+
     const res = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
       body: JSON.stringify(payload)
     });
 
@@ -1728,6 +1747,7 @@ async function handleEmployeeSubmit(event) {
     if (document.getElementById('page-dashboard')?.classList.contains('active')) {
       renderDashboard(state.stats);
     }
+    updateAuditBadgeCount();
 
   } catch (err) {
     alert(err.message);
@@ -2486,11 +2506,17 @@ async function handleProjectReviewSubmit(event) {
   try {
     const res = await fetch(`/api/projects/${encodeURIComponent(projId)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
       body: JSON.stringify({
         status: newStatus,
         remarks: newRemarks,
-        notes: newRemarks
+        notes: newRemarks,
+        _user: state.currentUser,
+        _role: state.currentRole
       })
     });
 
@@ -2511,6 +2537,7 @@ async function handleProjectReviewSubmit(event) {
     // Re-render projects view and counters
     renderProjects();
     updateNavCounters();
+    updateAuditBadgeCount();
 
   } catch (err) {
     alert(err.message);
@@ -3200,4 +3227,807 @@ function renderCandidateCardItem(c, typeClass) {
       <p class="candidate-card-status">${escapeHTML(c.status)}</p>
     </div>
   `;
+}
+
+/* ==========================================================================
+   ROLE-BASED ACCESS CONTROL (RBAC) & PERSONA MANAGEMENT
+   ========================================================================== */
+
+function initRoleSwitcher() {
+  const roleSelect = document.getElementById('userRoleSelect');
+  if (roleSelect) {
+    roleSelect.value = state.currentRole;
+  }
+  updateRoleUI(state.currentRole);
+}
+
+function switchUserRole(newRole) {
+  state.currentRole = newRole;
+  localStorage.setItem('b5g_user_role', newRole);
+  updateRoleUI(newRole);
+
+  const authorRoleBadge = document.getElementById('notesLastAuthor');
+  if (authorRoleBadge) {
+    authorRoleBadge.textContent = `Author: ${state.currentUser} (${newRole})`;
+  }
+
+  const roleDescMap = {
+    'Delivery': 'Project assignments, manager reviews, and dashboard executive notes enabled.',
+    'HR': 'Full management over employee profiles, onboarding, and Hiring Pipeline grid.',
+    'Operations': '16-month timeline utilization codes, locations, and workplace management.',
+    'IT Help Desk': 'PLC tool access, credentials, and email management enabled.',
+    'Finance': 'Billing status, SOW/contract types, and budget forecasting management.',
+    'Admin': 'Full Superuser access to all data records, security policies, and audit logs.'
+  };
+
+  showToast(`Team Access: Switched to ${newRole} Persona. ${roleDescMap[newRole] || ''}`, 'info');
+}
+
+function updateRoleUI(role) {
+  const roleSelect = document.getElementById('userRoleSelect');
+  if (roleSelect) roleSelect.value = role;
+
+  const badge = document.getElementById('topbarRoleBadge');
+  if (badge) {
+    badge.textContent = role;
+    badge.className = 'badge badge-role';
+    const roleSlugMap = {
+      'Delivery': 'badge-role-delivery',
+      'HR': 'badge-role-hr',
+      'Operations': 'badge-role-operations',
+      'IT Help Desk': 'badge-role-it',
+      'Finance': 'badge-role-finance',
+      'Admin': 'badge-role-admin'
+    };
+    badge.classList.add(roleSlugMap[role] || 'badge-role-delivery');
+  }
+
+  // Check top Add Employee button visibility / hint
+  const btnAddTop = document.getElementById('btnAddEmployeeTop');
+  if (btnAddTop) {
+    if (role === 'IT Help Desk' || role === 'Finance') {
+      btnAddTop.title = `Add Employee is managed by HR / Admin (Current: ${role})`;
+    } else {
+      btnAddTop.title = 'Add New Engineering Employee';
+    }
+  }
+}
+
+function applyRolePermissionsToForm() {
+  const role = state.currentRole;
+  const isSuper = role === 'Admin';
+
+  // Section 1: Identity & HR
+  const hrFields = ['empFirstName', 'empLastName', 'empTrailheadEmail', 'empEmail', 'empGender', 'empDepartment', 'empDesignation', 'empPractice', 'empTeam', 'empReportingTo', 'empDOJ', 'empDOR', 'empFirstJobDOJ', 'empDOJOld', 'empB5GExp', 'empTotalExp', 'empSource', 'empL1', 'empL2', 'empL3'];
+  const canHR = isSuper || role === 'HR';
+  hrFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canHR;
+  });
+
+  // Section 2: Delivery & Project Mapping
+  const deliveryFields = ['empAccount', 'empProjectAssignment', 'empNotes', 'empMappingComments'];
+  const canDelivery = isSuper || role === 'Delivery' || role === 'Operations';
+  deliveryFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canDelivery;
+  });
+
+  // Section 3: Operations & Workplace
+  const opsFields = ['empWorkplace', 'empLocation', 'empType'];
+  const canOps = isSuper || role === 'Operations' || role === 'HR';
+  opsFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canOps;
+  });
+
+  // Section 4: Finance & Billing
+  const financeFields = ['empBillingStatus', 'empContractType', 'empStartDate', 'empEndDate', 'empCalEndDate', 'empBudgetHours'];
+  const canFinance = isSuper || role === 'Finance';
+  financeFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canFinance;
+  });
+
+  // Section 5: IT Help Desk & Credentials
+  const itFields = ['empPLCAccess', 'empCycle2324', 'empCycle2425'];
+  const canIT = isSuper || role === 'IT Help Desk' || role === 'HR';
+  itFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canIT;
+  });
+}
+
+/* ==========================================================================
+   ACTIVE ENGINEER DASHBOARD NOTES CONTROLLER
+   ========================================================================== */
+
+async function loadDashboardNotes() {
+  const editor = document.getElementById('dashboardNotesEditor');
+  const lastAuthorEl = document.getElementById('notesLastAuthor');
+  const statusBadge = document.getElementById('notesSaveStatus');
+  if (!editor) return;
+
+  try {
+    const res = await fetch('/api/notes');
+    if (!res.ok) throw new Error('Failed to load notes');
+    const data = await res.json();
+    state.dashboardNotes = data;
+
+    if (data.contentHtml) {
+      editor.innerHTML = data.contentHtml;
+    }
+
+    if (lastAuthorEl && data.lastAuthor) {
+      const timeStr = data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      lastAuthorEl.textContent = `Last modified by ${data.lastAuthor} (${data.lastRole || 'Delivery'})${timeStr ? ' • ' + timeStr : ''}`;
+    }
+
+    if (statusBadge) {
+      statusBadge.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
+      statusBadge.className = 'notes-status-badge';
+    }
+
+    // Attach dirty listener
+    editor.addEventListener('input', () => {
+      if (statusBadge && !statusBadge.classList.contains('dirty')) {
+        statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
+        statusBadge.className = 'notes-status-badge dirty';
+      }
+    });
+
+  } catch (err) {
+    console.error('Failed to load dashboard notes:', err);
+  }
+}
+
+function execNoteCmd(cmd, val = null) {
+  const editor = document.getElementById('dashboardNotesEditor');
+  if (!editor) return;
+  editor.focus();
+  document.execCommand(cmd, false, val);
+
+  const statusBadge = document.getElementById('notesSaveStatus');
+  if (statusBadge) {
+    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
+    statusBadge.className = 'notes-status-badge dirty';
+  }
+}
+
+function insertNotePill(type) {
+  const editor = document.getElementById('dashboardNotesEditor');
+  if (!editor) return;
+  editor.focus();
+
+  let html = '';
+  if (type === 'action') {
+    html = `&nbsp;<span class="note-pill pill-action"><i class="fas fa-tasks"></i> ACTION ITEM</span>&nbsp;`;
+  } else if (type === 'decision') {
+    html = `&nbsp;<span class="note-pill pill-decision"><i class="fas fa-check-double"></i> DECISION</span>&nbsp;`;
+  } else if (type === 'priority') {
+    html = `&nbsp;<span class="note-pill pill-priority"><i class="fas fa-exclamation-triangle"></i> HIGH PRIORITY</span>&nbsp;`;
+  }
+
+  insertHtmlAtCursor(html);
+
+  const statusBadge = document.getElementById('notesSaveStatus');
+  if (statusBadge) {
+    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
+    statusBadge.className = 'notes-status-badge dirty';
+  }
+}
+
+function insertNoteTimestamp() {
+  const editor = document.getElementById('dashboardNotesEditor');
+  if (!editor) return;
+  editor.focus();
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const html = `&nbsp;<span class="note-timestamp"><i class="far fa-clock"></i> ${dateStr} ${timeStr}</span>&nbsp;`;
+
+  insertHtmlAtCursor(html);
+
+  const statusBadge = document.getElementById('notesSaveStatus');
+  if (statusBadge) {
+    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
+    statusBadge.className = 'notes-status-badge dirty';
+  }
+}
+
+function insertHtmlAtCursor(html) {
+  const sel = window.getSelection();
+  if (sel && sel.getRangeAt && sel.rangeCount) {
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    const frag = document.createDocumentFragment();
+    let node, lastNode;
+    while ((node = el.firstChild)) {
+      lastNode = frag.appendChild(node);
+    }
+    range.insertNode(frag);
+    if (lastNode) {
+      range.setStartAfter(lastNode);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  } else {
+    const editor = document.getElementById('dashboardNotesEditor');
+    if (editor) editor.innerHTML += html;
+  }
+}
+
+async function saveDashboardNotes() {
+  const editor = document.getElementById('dashboardNotesEditor');
+  const statusBadge = document.getElementById('notesSaveStatus');
+  const btnSave = document.getElementById('btnSaveDashboardNotes');
+  if (!editor) return;
+
+  if (statusBadge) {
+    statusBadge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
+    statusBadge.className = 'notes-status-badge saving';
+  }
+  if (btnSave) btnSave.disabled = true;
+
+  const contentHtml = editor.innerHTML;
+
+  try {
+    const res = await fetch('/api/notes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
+      body: JSON.stringify({
+        contentHtml,
+        user: state.currentUser,
+        role: state.currentRole
+      })
+    });
+
+    if (!res.ok) throw new Error('Failed to save notes');
+    const data = await res.json();
+    state.dashboardNotes = data;
+
+    if (statusBadge) {
+      statusBadge.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
+      statusBadge.className = 'notes-status-badge';
+    }
+
+    const lastAuthorEl = document.getElementById('notesLastAuthor');
+    if (lastAuthorEl) {
+      const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      lastAuthorEl.textContent = `Author: ${state.currentUser} (${state.currentRole}) • Saved today at ${timeStr}`;
+    }
+
+    await updateAuditBadgeCount();
+    showToast('Dashboard executive notes saved and logged to audit trail.', 'success');
+  } catch (err) {
+    console.error('Error saving dashboard notes:', err);
+    if (statusBadge) {
+      statusBadge.innerHTML = `<i class="fas fa-exclamation-circle text-danger"></i> Failed to save`;
+      statusBadge.className = 'notes-status-badge dirty';
+    }
+    showToast('Failed to save dashboard notes. Please retry.', 'error');
+  } finally {
+    if (btnSave) btnSave.disabled = false;
+  }
+}
+
+/* ==========================================================================
+   HIRING PIPELINE EXCEL GRID MODAL & CANDIDATE LOG CONTROLLER
+   ========================================================================== */
+
+function openHiringTableModal() {
+  const modal = document.getElementById('hiringTableModal');
+  if (!modal) return;
+
+  renderHiringExcelGrid();
+  renderHiringCandidateGrid();
+  modal.classList.add('active');
+}
+
+function closeHiringTableModal() {
+  const modal = document.getElementById('hiringTableModal');
+  if (modal) modal.classList.remove('active', 'open');
+}
+
+function addHiringTableRowFromButton() {
+  openHiringTableModal();
+  addHiringTableRow();
+}
+
+function renderHiringExcelGrid() {
+  const tbody = document.getElementById('hiringRequisitionsTableBody');
+  if (!tbody) return;
+
+  const reqs = (state.hiring && state.hiring.requisitions) ? state.hiring.requisitions : [];
+
+  if (reqs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="19" style="text-align:center; padding:16px; color:var(--neutral-500);">No requisitions configured. Click "+ Add Requisition Row" to add.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = reqs.map((r, i) => buildRequisitionRowHtml(r, i)).join('');
+}
+
+function buildRequisitionRowHtml(r, idx) {
+  const roleName = r.role || r.title || '';
+  const openDate = r.reqOpenDate || r.openDate || '';
+  const l1 = r.l1 || {};
+  const l2 = r.l2 || {};
+  const l3 = r.l3 || {};
+  const outcomes = r.outcomes || {};
+  const offered = outcomes.offered !== undefined ? outcomes.offered : (r.offered || 0);
+  const dropouts = outcomes.dropouts !== undefined ? outcomes.dropouts : (r.dropouts || 0);
+  const joined = outcomes.joined !== undefined ? outcomes.joined : (r.joined || 0);
+
+  return `
+    <tr class="hiring-req-row" data-index="${idx}" data-req-id="${escapeHTML(r.id || `REQ-${idx + 1}`)}">
+      <td><input type="text" class="excel-input req-role-input" value="${escapeHTML(roleName)}" placeholder="Role name..." required></td>
+      <td><input type="text" class="excel-input req-mgr-input" value="${escapeHTML(r.hiringManager || 'Rajesh Vedula')}" placeholder="Manager..."></td>
+      <td><input type="text" class="excel-input req-date-input" value="${escapeHTML(openDate)}" placeholder="YYYY-MM-DD"></td>
+      <td><input type="number" class="excel-input excel-num req-pos-input" value="${r.positions || 1}" min="1"></td>
+      <td><input type="number" class="excel-input excel-num req-sub-input" value="${r.submissions || 0}" min="0"></td>
+
+      <!-- L1 -->
+      <td><input type="number" class="excel-input excel-num req-l1-sched" value="${l1.scheduled || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l1-sel" value="${l1.selects || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l1-yet" value="${l1.yetToSchedule || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l1-hold" value="${l1.hold || 0}" min="0"></td>
+
+      <!-- L2 -->
+      <td><input type="number" class="excel-input excel-num req-l2-sched" value="${l2.scheduled || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l2-sel" value="${l2.selects || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l2-hold" value="${l2.hold || 0}" min="0"></td>
+
+      <!-- L3 -->
+      <td><input type="number" class="excel-input excel-num req-l3-sched" value="${l3.scheduled || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l3-sel" value="${l3.selects || 0}" min="0"></td>
+      <td><input type="number" class="excel-input excel-num req-l3-hold" value="${l3.hold || 0}" min="0"></td>
+
+      <!-- Outcomes -->
+      <td><input type="number" class="excel-input excel-num req-offered" value="${offered}" min="0" style="color:#b45309; font-weight:700;"></td>
+      <td><input type="number" class="excel-input excel-num req-dropouts" value="${dropouts}" min="0" style="color:#dc2626;"></td>
+      <td><input type="number" class="excel-input excel-num req-joined" value="${joined}" min="0" style="color:#15803d; font-weight:700;"></td>
+
+      <td style="text-align: center;">
+        <button type="button" class="btn-row-del" onclick="deleteRequisitionRow(this)" title="Delete requisition">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </td>
+    </tr>
+  `;
+}
+
+function getAllCandidates() {
+  if (state.hiring && Array.isArray(state.hiring.candidates) && state.hiring.candidates.length > 0) {
+    return state.hiring.candidates;
+  }
+  if (state.hiring && Array.isArray(state.hiring.requisitions)) {
+    const list = [];
+    state.hiring.requisitions.forEach(r => {
+      const role = r.role || r.title || 'Sr Salesforce Engineer';
+      if (Array.isArray(r.candidates)) {
+        r.candidates.forEach(c => {
+          list.push({
+            ...c,
+            role: c.role || role,
+            comments: c.comments || c.status || ''
+          });
+        });
+      }
+    });
+    return list;
+  }
+  return [];
+}
+
+function renderHiringCandidateGrid() {
+  const tbody = document.getElementById('hiringCandidatesTableBody');
+  if (!tbody) return;
+
+  const candidates = getAllCandidates();
+  if (candidates.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--neutral-500);">No candidate records logged. Click "+ Add Candidate Record" to add.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = candidates.map((c, i) => buildCandidateRowHtml(c, i)).join('');
+}
+
+function buildCandidateRowHtml(c, idx) {
+  const statusOptions = [
+    'Joined',
+    'Offered',
+    'L1 Scheduled',
+    'L2 Scheduled',
+    'L2 F2F Scheduled',
+    'L3 Scheduled',
+    'L1 Conducted / Awaiting Feedback',
+    'Interview On Hold',
+    'Offer Dropped Out',
+    'Screening In Progress'
+  ];
+
+  const reqList = (state.hiring && state.hiring.requisitions) ? state.hiring.requisitions.map(r => r.role) : ['Sr Salesforce Engineer', 'Sr Quality Engineer', 'Salesforce Technical Architect'];
+
+  return `
+    <tr class="hiring-cand-row" data-index="${idx}">
+      <td><input type="text" class="excel-input cand-name-input" value="${escapeHTML(c.name || '')}" placeholder="Candidate name..." required></td>
+      <td>
+        <select class="excel-select cand-req-select">
+          ${reqList.map(r => `<option value="${escapeHTML(r)}" ${r === c.role ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <select class="excel-select cand-stage-select">
+          ${statusOptions.map(opt => `<option value="${escapeHTML(opt)}" ${(c.stage === opt || c.status?.includes(opt)) ? 'selected' : ''}>${escapeHTML(opt)}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" class="excel-input cand-date-input" value="${escapeHTML(c.date || '')}" placeholder="YYYY-MM-DD or Text"></td>
+      <td><input type="text" class="excel-input cand-comments-input" value="${escapeHTML(c.comments || c.status || '')}" placeholder="Interviewer remarks, evaluation notes..."></td>
+      <td style="text-align: center;">
+        <button type="button" class="btn-row-del" onclick="deleteCandidateRow(this)" title="Delete candidate">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </td>
+    </tr>
+  `;
+}
+
+function addCandidateRow() {
+  const tbody = document.getElementById('hiringCandidatesTableBody');
+  if (!tbody) return;
+
+  const currentCount = tbody.querySelectorAll('tr.hiring-cand-row').length;
+  const newCand = {
+    name: 'New Candidate',
+    role: (state.hiring && state.hiring.requisitions && state.hiring.requisitions[0]) ? state.hiring.requisitions[0].role : 'Sr Salesforce Engineer',
+    stage: 'L1 Scheduled',
+    date: new Date().toISOString().split('T')[0],
+    comments: 'Scheduled for technical evaluation'
+  };
+
+  const temp = document.createElement('tbody');
+  temp.innerHTML = buildCandidateRowHtml(newCand, currentCount);
+  tbody.appendChild(temp.firstElementChild);
+
+  const input = tbody.querySelector(`tr[data-index="${currentCount}"] .cand-name-input`);
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function deleteCandidateRow(btn) {
+  const row = btn.closest('tr');
+  if (!row) return;
+  row.remove();
+}
+
+function openAddCandidatePrompt() {
+  openHiringTableModal();
+  addCandidateRow();
+}
+
+async function saveHiringTableChanges() {
+  const btnSave = document.getElementById('btnSaveHiringTable');
+  if (btnSave) {
+    btnSave.disabled = true;
+    btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving Pipeline...`;
+  }
+
+  try {
+    const reqRows = document.querySelectorAll('#hiringRequisitionsTableBody tr.hiring-req-row');
+    const requisitions = [];
+    let totalTarget = 0;
+    let totalSubmissions = 0;
+    let totalOffered = 0;
+    let totalJoined = 0;
+
+    reqRows.forEach((row, i) => {
+      const getNum = selector => {
+        const val = parseInt(row.querySelector(selector)?.value, 10);
+        return isNaN(val) ? 0 : val;
+      };
+      const getStr = selector => (row.querySelector(selector)?.value || '').trim();
+
+      const positions = Math.max(1, getNum('.req-pos-input'));
+      const submissions = getNum('.req-sub-input');
+      const offered = getNum('.req-offered');
+      const joined = getNum('.req-joined');
+
+      totalTarget += positions;
+      totalSubmissions += submissions;
+      totalOffered += offered;
+      totalJoined += joined;
+
+      const reqObj = {
+        id: row.getAttribute('data-req-id') || `REQ-${String(i + 1).padStart(3, '0')}`,
+        role: getStr('.req-role-input') || `Requisition ${i + 1}`,
+        hiringManager: getStr('.req-mgr-input') || 'Rajesh Vedula',
+        reqOpenDate: getStr('.req-date-input'),
+        positions,
+        submissions,
+        l1: {
+          scheduled: getNum('.req-l1-sched'),
+          selects: getNum('.req-l1-sel'),
+          yetToSchedule: getNum('.req-l1-yet'),
+          hold: getNum('.req-l1-hold')
+        },
+        l2: {
+          scheduled: getNum('.req-l2-sched'),
+          selects: getNum('.req-l2-sel'),
+          hold: getNum('.req-l2-hold')
+        },
+        l3: {
+          scheduled: getNum('.req-l3-sched'),
+          selects: getNum('.req-l3-sel'),
+          hold: getNum('.req-l3-hold')
+        },
+        outcomes: {
+          offered,
+          dropouts: getNum('.req-dropouts'),
+          joined
+        }
+      };
+
+      requisitions.push(reqObj);
+    });
+
+    const candRows = document.querySelectorAll('#hiringCandidatesTableBody tr.hiring-cand-row');
+    const candidates = [];
+
+    candRows.forEach((row, i) => {
+      const name = (row.querySelector('.cand-name-input')?.value || '').trim();
+      if (!name) return;
+      const role = row.querySelector('.cand-req-select')?.value || '';
+      const stage = row.querySelector('.cand-stage-select')?.value || 'L1 Scheduled';
+      const date = (row.querySelector('.cand-date-input')?.value || '').trim();
+      const comments = (row.querySelector('.cand-comments-input')?.value || '').trim();
+
+      let badge = 'badge-delivery';
+      if (stage === 'Joined') badge = 'badge-active';
+      else if (stage === 'Offered') badge = 'badge-warning';
+      else if (stage.includes('Scheduled')) badge = 'badge-info';
+
+      candidates.push({
+        id: `CAND-${i + 1}`,
+        name,
+        role,
+        stage,
+        date,
+        comments,
+        status: comments || `${stage} • ${date}`,
+        badge
+      });
+    });
+
+    const payload = {
+      requisitions,
+      candidates,
+      meta: {
+        totalTarget,
+        totalSubmissions,
+        totalOffered,
+        totalJoined,
+        activeRoles: requisitions.length,
+        lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      },
+      _user: state.currentUser,
+      _role: state.currentRole
+    };
+
+    const res = await fetch('/api/hiring', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Failed to update hiring pipeline');
+    }
+
+    const data = await res.json();
+    state.hiring = data.hiring;
+
+    closeHiringTableModal();
+    updateNavCounters();
+    renderHiringPipeline();
+    await updateAuditBadgeCount();
+
+    showToast('Hiring pipeline profiles & candidate records saved successfully!', 'success');
+  } catch (err) {
+    console.error('Failed to save hiring table changes:', err);
+    showToast(`Error: ${err.message}`, 'error');
+  } finally {
+    if (btnSave) {
+      btnSave.disabled = false;
+      btnSave.innerHTML = `<i class="fas fa-save"></i> Save All Pipeline Changes`;
+    }
+  }
+}
+
+/* ==========================================================================
+   SYSTEM AUDIT TRAIL CONTROLLER & LOG VIEWER
+   ========================================================================== */
+
+function openAuditTrailModal() {
+  const modal = document.getElementById('auditTrailModal');
+  if (!modal) return;
+  modal.classList.add('active');
+  loadAuditLogs();
+}
+
+function closeAuditTrailModal() {
+  const modal = document.getElementById('auditTrailModal');
+  if (modal) modal.classList.remove('active', 'open');
+}
+
+async function updateAuditBadgeCount() {
+  try {
+    const res = await fetch('/api/audit-logs');
+    if (res.ok) {
+      const data = await res.json();
+      const logs = Array.isArray(data) ? data : (data.logs || []);
+      state.auditLogs = logs;
+      const badge = document.getElementById('auditTrailBadgeCount');
+      if (badge) badge.textContent = data.total !== undefined ? data.total : logs.length;
+    }
+  } catch (e) {
+    // Silent fail
+  }
+}
+
+async function loadAuditLogs() {
+  const tbody = document.getElementById('auditLogsTableBody');
+  const countEl = document.getElementById('auditLogCountInfo');
+  if (!tbody) return;
+
+  tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px;"><i class="fas fa-spinner fa-spin text-primary"></i> Loading system audit history...</td></tr>`;
+
+  try {
+    const res = await fetch('/api/audit-logs');
+    if (!res.ok) throw new Error('Failed to fetch audit logs');
+    const data = await res.json();
+    const logs = Array.isArray(data) ? data : (data.logs || []);
+    state.auditLogs = logs;
+    state.filteredAuditLogs = [...logs];
+
+    const badge = document.getElementById('auditTrailBadgeCount');
+    if (badge) badge.textContent = data.total !== undefined ? data.total : logs.length;
+
+    renderAuditLogs();
+  } catch (err) {
+    console.error('Failed to load audit trail:', err);
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:16px;">Failed to load audit history.</td></tr>`;
+  }
+}
+
+function renderAuditLogs() {
+  const tbody = document.getElementById('auditLogsTableBody');
+  const countEl = document.getElementById('auditLogCountInfo');
+  if (!tbody) return;
+
+  const list = state.filteredAuditLogs || [];
+  if (countEl) countEl.textContent = `Showing ${list.length} of ${state.auditLogs.length} audit entries`;
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--neutral-500); padding:24px;">No matching audit events found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(entry => {
+    const d = new Date(entry.timestamp);
+    const dateFormatted = isNaN(d.getTime()) ? entry.timestamp : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    let actionClass = 'action-update';
+    if (entry.action === 'CREATE') actionClass = 'action-create';
+    else if (entry.action === 'DELETE') actionClass = 'action-delete';
+    else if (entry.action === 'NOTE_SAVE') actionClass = 'action-note_save';
+
+    let roleClass = 'badge-role-delivery';
+    const rLower = (entry.role || '').toLowerCase();
+    if (rLower === 'hr') roleClass = 'badge-role-hr';
+    else if (rLower === 'operations') roleClass = 'badge-role-operations';
+    else if (rLower.includes('it')) roleClass = 'badge-role-it';
+    else if (rLower === 'finance') roleClass = 'badge-role-finance';
+    else if (rLower === 'admin') roleClass = 'badge-role-admin';
+
+    let diffHtml = '';
+    if (Array.isArray(entry.changes) && entry.changes.length > 0) {
+      diffHtml = entry.changes.map(ch => `
+        <span class="audit-diff-chip" title="${escapeHTML(ch.field)}">
+          <span class="diff-field">${escapeHTML(ch.field)}:</span>
+          ${ch.oldValue ? `<span class="diff-old">${escapeHTML(ch.oldValue)}</span>` : ''}
+          <span class="diff-arrow">&rarr;</span>
+          <span class="diff-new">${escapeHTML(ch.newValue)}</span>
+        </span>
+      `).join('');
+    } else {
+      diffHtml = `<span class="text-muted" style="font-size:11px;">Verified state</span>`;
+    }
+
+    return `
+      <tr>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--neutral-600);">${dateFormatted}</td>
+        <td>
+          <div style="font-weight:700; color:var(--neutral-900); font-size:12px;">${escapeHTML(entry.user || 'System')}</div>
+          <span class="badge ${roleClass}" style="margin-top:2px;">${escapeHTML(entry.role || 'Delivery')}</span>
+        </td>
+        <td>
+          <div style="font-weight:600; color:var(--neutral-800); font-size:12px;">${escapeHTML(entry.entityName || entry.entityId || 'Entity')}</div>
+          <span class="badge badge-outline" style="font-size:10px; padding:1px 5px;">${escapeHTML(entry.entityType || 'General')}</span>
+        </td>
+        <td><span class="audit-action-badge ${actionClass}">${escapeHTML(entry.action || 'UPDATE')}</span></td>
+        <td>${diffHtml}</td>
+        <td style="color:var(--neutral-700); font-size:11.5px; line-height:1.4;">${escapeHTML(entry.summary || '')}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterAuditLogs() {
+  const search = (document.getElementById('auditSearchInput')?.value || '').toLowerCase().trim();
+  const roleFilter = document.getElementById('auditRoleFilter')?.value || 'All';
+  const entityFilter = document.getElementById('auditEntityFilter')?.value || 'All';
+
+  state.filteredAuditLogs = state.auditLogs.filter(entry => {
+    if (roleFilter !== 'All' && (entry.role || '').toLowerCase() !== roleFilter.toLowerCase()) return false;
+    if (entityFilter !== 'All' && !((entry.entityType || '').toLowerCase().includes(entityFilter.toLowerCase()))) return false;
+
+    if (!search) return true;
+    const searchable = `${entry.user || ''} ${entry.role || ''} ${entry.entityType || ''} ${entry.entityName || ''} ${entry.entityId || ''} ${entry.summary || ''} ${(entry.changes || []).map(c => `${c.field} ${c.oldValue} ${c.newValue}`).join(' ')}`.toLowerCase();
+    return searchable.includes(search);
+  });
+
+  renderAuditLogs();
+}
+
+function refreshAuditLogs() {
+  loadAuditLogs();
+}
+
+function exportAuditCSV() {
+  const logs = state.filteredAuditLogs || [];
+  if (logs.length === 0) {
+    showToast('No audit logs to export', 'info');
+    return;
+  }
+
+  const headers = ['ID', 'Timestamp', 'User', 'Role', 'EntityType', 'EntityID', 'EntityName', 'Action', 'Summary', 'Changes'];
+  const rows = logs.map(l => [
+    `"${l.id || ''}"`,
+    `"${l.timestamp || ''}"`,
+    `"${(l.user || '').replace(/"/g, '""')}"`,
+    `"${l.role || ''}"`,
+    `"${l.entityType || ''}"`,
+    `"${l.entityId || ''}"`,
+    `"${(l.entityName || '').replace(/"/g, '""')}"`,
+    `"${l.action || ''}"`,
+    `"${(l.summary || '').replace(/"/g, '""')}"`,
+    `"${(l.changes || []).map(c => `${c.field}: ${c.oldValue} -> ${c.newValue}`).join('; ').replace(/"/g, '""')}"`
+  ]);
+
+  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Blue5Green_Audit_Trail_${new Date().toISOString().slice(0,10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('Audit trail exported successfully as CSV.', 'success');
 }

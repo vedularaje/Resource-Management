@@ -4811,4 +4811,813 @@ body {
   margin: 0;
 }
 
+/* ==========================================================================
+   ROLE-BASED ACCESS CONTROL (RBAC) & PERSONA SELECTOR
+   ========================================================================== */
+
+.role-selector-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--neutral-200);
+  box-shadow: var(--shadow-sm);
+}
+
+.role-selector-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--neutral-600);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.role-select-box {
+  position: relative;
+}
+
+.role-select {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--neutral-300);
+  background: var(--neutral-50);
+  color: var(--neutral-800);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.role-select:hover,
+.role-select:focus {
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.badge-role {
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.badge-role-delivery {
+  background: #e0e7ff;
+  color: var(--primary);
+  border: 1px solid #c7d2fe;
+}
+
+.badge-role-hr {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.badge-role-operations {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.badge-role-it {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.badge-role-finance {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
+.badge-role-admin {
+  background: #ffe4e6;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.btn-audit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid var(--neutral-300);
+  color: var(--neutral-700);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-audit:hover {
+  background: var(--purple-bg);
+  color: var(--purple);
+  border-color: #c4b5fd;
+}
+
+.badge-audit-count {
+  background: var(--purple);
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   DASHBOARD NOTES (EXECUTIVE & OPERATIONS RICH TEXT SECTION)
+   ========================================================================== */
+
+.dashboard-notes-card {
+  margin-top: 14px;
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--neutral-200);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.notes-header {
+  padding: 12px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--neutral-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.notes-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notes-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #e0e7ff;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.notes-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--neutral-900);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.notes-subtitle {
+  font-size: 11.5px;
+  color: var(--neutral-500);
+  margin: 0;
+}
+
+.notes-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notes-status-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #059669;
+  background: #d1fae5;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.notes-status-badge.saving {
+  color: #d97706;
+  background: #fef3c7;
+}
+
+.notes-status-badge.dirty {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.notes-toolbar {
+  padding: 6px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--neutral-200);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tb-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--neutral-700);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.tb-btn:hover {
+  background: #e2e8f0;
+  color: var(--neutral-900);
+}
+
+.tb-btn:active {
+  background: var(--primary-lighter);
+  color: var(--primary);
+}
+
+.tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--neutral-300);
+  margin: 0 4px;
+}
+
+.tb-tag-btn {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.tb-tag-btn.tag-action {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.tb-tag-btn.tag-action:hover {
+  background: #dbeafe;
+}
+
+.tb-tag-btn.tag-decision {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.tb-tag-btn.tag-decision:hover {
+  background: #d1fae5;
+}
+
+.tb-tag-btn.tag-priority {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+
+.tb-tag-btn.tag-priority:hover {
+  background: #ffe4e6;
+}
+
+.notes-meta-right {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--neutral-500);
+  font-weight: 500;
+}
+
+.notes-editor-wrap {
+  padding: 14px 18px;
+  background: #ffffff;
+}
+
+.rich-notes-editor {
+  min-height: 120px;
+  max-height: 320px;
+  overflow-y: auto;
+  outline: none;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--neutral-800);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  word-break: break-word;
+}
+
+.rich-notes-editor:empty:before {
+  content: attr(placeholder);
+  color: var(--neutral-400);
+  pointer-events: none;
+  display: block;
+}
+
+.rich-notes-editor h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--neutral-900);
+  margin: 10px 0 6px;
+}
+
+.rich-notes-editor ul,
+.rich-notes-editor ol {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+
+.rich-notes-editor li {
+  margin: 2px 0;
+}
+
+.rich-notes-editor blockquote {
+  border-left: 3px solid var(--primary-light);
+  padding: 4px 10px;
+  margin: 8px 0;
+  background: #f8fafc;
+  color: var(--neutral-700);
+  font-style: italic;
+  border-radius: 0 4px 4px 0;
+}
+
+.note-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 3px;
+  vertical-align: baseline;
+}
+
+.note-pill.pill-action {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.note-pill.pill-decision {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.note-pill.pill-priority {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.note-timestamp {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--neutral-600);
+  background: var(--neutral-100);
+  border: 1px solid var(--neutral-300);
+  font-family: 'JetBrains Mono', monospace;
+  margin: 0 2px;
+}
+
+/* ==========================================================================
+   HIRING PIPELINE EXCEL GRID MODAL & DATA TABLE
+   ========================================================================== */
+
+.modal-dialog.modal-xxl {
+  max-width: 96vw;
+  width: 1440px;
+}
+
+.modal-dialog.modal-xl {
+  max-width: 90vw;
+  width: 1180px;
+}
+
+.hiring-modal-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
+
+.hiring-grid-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.hiring-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hiring-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--neutral-900);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hiring-section-desc {
+  font-size: 11.5px;
+  color: var(--neutral-500);
+}
+
+.excel-grid-scroll-wrap {
+  border: 1px solid var(--neutral-300);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  background: #ffffff;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.excel-data-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.excel-super-header th {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-right: 1px solid rgba(255,255,255,0.25);
+  border-bottom: 1px solid var(--neutral-300);
+  text-align: center;
+}
+
+.th-super-req {
+  background: #312e81;
+  color: #ffffff;
+}
+
+.th-super-l1 {
+  background: #1e40af;
+  color: #ffffff;
+}
+
+.th-super-l2 {
+  background: #4338ca;
+  color: #ffffff;
+}
+
+.th-super-l3 {
+  background: #6d28d9;
+  color: #ffffff;
+}
+
+.th-super-outcomes {
+  background: #065f46;
+  color: #ffffff;
+}
+
+.th-super-act {
+  background: #334155;
+  color: #ffffff;
+}
+
+.excel-col-header th {
+  background: #f1f5f9;
+  color: var(--neutral-700);
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--neutral-300);
+  border-right: 1px solid var(--neutral-200);
+}
+
+.excel-data-grid tbody tr {
+  border-bottom: 1px solid var(--neutral-200);
+  transition: background-color 0.1s ease;
+}
+
+.excel-data-grid tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.excel-data-grid td {
+  padding: 4px 6px;
+  border-right: 1px solid var(--neutral-200);
+  vertical-align: middle;
+}
+
+.excel-input {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  outline: none;
+  font-family: inherit;
+  color: var(--neutral-800);
+  transition: all 0.15s ease;
+}
+
+.excel-input:hover {
+  border-color: var(--neutral-300);
+  background: #ffffff;
+}
+
+.excel-input:focus {
+  border-color: var(--primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px var(--primary-lighter);
+}
+
+.excel-input.excel-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.excel-select {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  border: 1px solid var(--neutral-300);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--neutral-800);
+  outline: none;
+  cursor: pointer;
+}
+
+.excel-select:focus {
+  border-color: var(--primary);
+}
+
+.btn-row-del {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--neutral-400);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  margin: 0 auto;
+}
+
+.btn-row-del:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+/* ==========================================================================
+   AUDIT TRAIL MODAL & TABLE
+   ========================================================================== */
+
+.audit-modal-body {
+  padding: 16px 22px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.audit-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.audit-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.audit-search-wrap i {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--neutral-400);
+  font-size: 12px;
+}
+
+.audit-search-wrap input {
+  width: 100%;
+  padding: 6px 10px 6px 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--neutral-300);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.audit-search-wrap input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-lighter);
+}
+
+.audit-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-item-sm {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.filter-item-sm label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--neutral-600);
+}
+
+.filter-item-sm select {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--neutral-300);
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--neutral-800);
+  outline: none;
+}
+
+.audit-table-scroll {
+  border: 1px solid var(--neutral-200);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  max-height: 520px;
+}
+
+.audit-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.audit-data-table th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  z-index: 5;
+  padding: 8px 12px;
+  font-weight: 700;
+  color: var(--neutral-700);
+  border-bottom: 2px solid var(--neutral-300);
+  text-align: left;
+}
+
+.audit-data-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--neutral-200);
+  vertical-align: top;
+}
+
+.audit-action-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.action-create {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.action-update {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.action-delete {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecdd3;
+}
+
+.action-note_save {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
+.audit-diff-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid var(--neutral-200);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin: 1px 3px 1px 0;
+}
+
+.audit-diff-chip .diff-field {
+  font-weight: 700;
+  color: var(--neutral-700);
+}
+
+.audit-diff-chip .diff-old {
+  color: #dc2626;
+  text-decoration: line-through;
+  background: #fee2e2;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+.audit-diff-chip .diff-arrow {
+  color: var(--neutral-400);
+}
+
+.audit-diff-chip .diff-new {
+  color: #15803d;
+  font-weight: 600;
+  background: #dcfce7;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   FORM INPUT RBAC RESTRICTIONS (DISABLED STATES)
+   ========================================================================== */
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: var(--neutral-100) !important;
+  color: var(--neutral-500) !important;
+  cursor: not-allowed !important;
+  opacity: 0.8 !important;
+  border-color: var(--neutral-300) !important;
+}
+
+.rbac-field-locked {
+  position: relative;
+}
+
+.rbac-lock-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--neutral-500);
+  background: var(--neutral-100);
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 

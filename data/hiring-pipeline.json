@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastUpdated": "Nov 19th 2026",
+    "lastUpdated": "Nov 30, 2026",
     "hiringManager": "Rajesh Vedula",
     "totalOpenPositions": 9,
     "totalSubmissions": 69,
@@ -310,5 +310,7 @@
       "l2Pending": 1,
       "l3Pending": 0
     }
-  }
+  },
+  "_user": "Rajesh Vedula",
+  "_role": "HR"
 }

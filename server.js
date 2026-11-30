@@ -6,6 +6,43 @@ const { filterEngineers, computeDashboardStats } = require('./stats-helper');
 
 const PORT = 3000;
 const DATA_FILE = path.join(__dirname, 'data', 'app-data.json');
+const AUDIT_FILE = path.join(__dirname, 'data', 'audit-log.json');
+const NOTES_FILE = path.join(__dirname, 'data', 'dashboard-notes.json');
+const HIRING_FILE = path.join(__dirname, 'data', 'hiring-pipeline.json');
+
+function loadAuditLogs() {
+  if (!fs.existsSync(AUDIT_FILE)) return [];
+  try {
+    return JSON.parse(fs.readFileSync(AUDIT_FILE, 'utf-8'));
+  } catch {
+    return [];
+  }
+}
+
+function recordAuditLog({ user, role, entityType, entityId, entityName, action, changes = [], summary = '' }) {
+  const logs = loadAuditLogs();
+  const id = `AUDIT-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${String(logs.length + 1).padStart(3, '0')}`;
+  const newEntry = {
+    id,
+    timestamp: new Date().toISOString(),
+    user: user || 'Rajesh Vedula',
+    role: role || 'Delivery',
+    entityType: entityType || 'System',
+    entityId: String(entityId || ''),
+    entityName: entityName || entityId || '',
+    action: action || 'UPDATE',
+    changes: Array.isArray(changes) ? changes : [],
+    summary: summary || `${action} on ${entityType} ${entityName || entityId}`
+  };
+  logs.unshift(newEntry);
+  if (logs.length > 500) logs.length = 500;
+  try {
+    fs.writeFileSync(AUDIT_FILE, JSON.stringify(logs, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to write audit log:', err);
+  }
+  return newEntry;
+}
 
 function loadData() {
   if (!fs.existsSync(DATA_FILE)) {
@@ -287,6 +324,22 @@ const server = http.createServer(async (req, res) => {
       recalculateStats(data);
       saveData(data);
 
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'HR',
+        entityType: 'Employee',
+        entityId: newEmp.employeeId,
+        entityName: newEmp.fullName,
+        action: 'CREATE',
+        changes: [
+          { field: 'Status', oldValue: '', newValue: newEmp.status },
+          { field: 'Designation', oldValue: '', newValue: newEmp.designation },
+          { field: 'Practice', oldValue: '', newValue: newEmp.practiceShort },
+          { field: 'Project Assignment', oldValue: '', newValue: newEmp.projectAssignment }
+        ],
+        summary: `Created new employee profile: ${newEmp.fullName} (${newEmp.employeeId})`
+      });
+
       return sendJSON(res, 201, {
         message: 'Employee added successfully',
         employee: newEmp,
@@ -385,6 +438,37 @@ const server = http.createServer(async (req, res) => {
       recalculateStats(data);
       saveData(data);
 
+      // Audit trail tracking
+      const changes = [];
+      const trackedFields = [
+        'firstName', 'lastName', 'designation', 'practiceShort', 'status',
+        'location', 'workplace', 'account', 'projectAssignment', 'billingStatus',
+        'b5gDOJ', 'dor', 'overallExp', 'reportingTo', 'plcAccess', 'mappingComments', 'notes'
+      ];
+      trackedFields.forEach(f => {
+        const oldVal = String(existing[f] !== undefined && existing[f] !== null ? existing[f] : '');
+        const newVal = String(updated[f] !== undefined && updated[f] !== null ? updated[f] : '');
+        if (oldVal !== newVal) {
+          changes.push({ field: f, oldValue: oldVal, newValue: newVal });
+        }
+      });
+      if (body.certifications !== undefined && JSON.stringify(existing.certifications || []) !== JSON.stringify(updated.certifications || [])) {
+        changes.push({ field: 'certifications', oldValue: (existing.certifications || []).join(', '), newValue: (updated.certifications || []).join(', ') });
+      }
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Employee',
+        entityId: existing.employeeId,
+        entityName: updated.fullName,
+        action: 'UPDATE',
+        changes,
+        summary: changes.length > 0
+          ? `Updated ${changes.map(c => c.field).join(', ')} on ${updated.fullName}`
+          : `Profile details verified for ${updated.fullName}`
+      });
+
       return sendJSON(res, 200, {
         message: 'Employee updated successfully',
         employee: updated,
@@ -438,6 +522,25 @@ const server = http.createServer(async (req, res) => {
       data.projects[projIdx] = updated;
       saveData(data);
 
+      const projChanges = [];
+      if (existing.status !== updated.status) {
+        projChanges.push({ field: 'status', oldValue: existing.status, newValue: updated.status });
+      }
+      if ((existing.notes || '') !== (updated.notes || '')) {
+        projChanges.push({ field: 'notes', oldValue: existing.notes || '', newValue: updated.notes || '' });
+      }
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Project',
+        entityId: updated.id,
+        entityName: `${updated.account} / ${updated.projectName}`,
+        action: existing.status !== updated.status ? 'STATUS_CHANGE' : 'UPDATE',
+        changes: projChanges,
+        summary: `Project review updated: Status set to ${updated.status} for ${updated.projectName}`
+      });
+
       return sendJSON(res, 200, {
         message: 'Project updated successfully',
         project: updated,
@@ -464,12 +567,121 @@ const server = http.createServer(async (req, res) => {
 
     // GET /api/hiring - Hiring Pipeline & Funnel Analytics
     if (pathname === '/api/hiring' && req.method === 'GET') {
-      const hiringFile = path.join(__dirname, 'data', 'hiring-pipeline.json');
-      if (fs.existsSync(hiringFile)) {
-        const hiringData = JSON.parse(fs.readFileSync(hiringFile, 'utf-8'));
+      if (fs.existsSync(HIRING_FILE)) {
+        const hiringData = JSON.parse(fs.readFileSync(HIRING_FILE, 'utf-8'));
         return sendJSON(res, 200, hiringData);
       }
       return sendJSON(res, 404, { error: 'Hiring data not found' });
+    }
+
+    // PUT /api/hiring - Update Hiring Requisitions & Candidates
+    if (pathname === '/api/hiring' && req.method === 'PUT') {
+      const body = await parseBody(req);
+      let currentData = {};
+      if (fs.existsSync(HIRING_FILE)) {
+        currentData = JSON.parse(fs.readFileSync(HIRING_FILE, 'utf-8'));
+      }
+      const updatedData = {
+        ...currentData,
+        ...body,
+        meta: {
+          ...(currentData.meta || {}),
+          ...(body.meta || {}),
+          lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        }
+      };
+      fs.writeFileSync(HIRING_FILE, JSON.stringify(updatedData, null, 2), 'utf-8');
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'HR',
+        entityType: 'Hiring Requisition',
+        entityId: 'HIRING-PIPELINE',
+        entityName: 'Hiring Profiles',
+        action: 'UPDATE',
+        changes: [
+          { field: 'Requisitions Count', oldValue: String((currentData.requisitions || []).length), newValue: String((updatedData.requisitions || []).length) }
+        ],
+        summary: `Hiring profiles and candidate records updated by ${body._role || 'HR'}`
+      });
+
+      return sendJSON(res, 200, {
+        message: 'Hiring pipeline data updated successfully',
+        hiring: updatedData
+      });
+    }
+
+    // GET /api/audit-logs - Audit Framework History
+    if (pathname === '/api/audit-logs' && req.method === 'GET') {
+      let logs = loadAuditLogs();
+      if (query.role && query.role !== 'All') {
+        logs = logs.filter(l => (l.role || '').toLowerCase() === query.role.toLowerCase());
+      }
+      if (query.entity && query.entity !== 'All') {
+        logs = logs.filter(l => (l.entityType || '').toLowerCase() === query.entity.toLowerCase());
+      }
+      if (query.search) {
+        const s = query.search.toLowerCase();
+        logs = logs.filter(l =>
+          (l.user && l.user.toLowerCase().includes(s)) ||
+          (l.entityName && l.entityName.toLowerCase().includes(s)) ||
+          (l.entityId && l.entityId.toLowerCase().includes(s)) ||
+          (l.summary && l.summary.toLowerCase().includes(s))
+        );
+      }
+      return sendJSON(res, 200, {
+        total: logs.length,
+        logs
+      });
+    }
+
+    // POST /api/audit-logs - Manual Audit Entry
+    if (pathname === '/api/audit-logs' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const entry = recordAuditLog(body);
+      return sendJSON(res, 201, entry);
+    }
+
+    // GET /api/notes - Active Engineer Dashboard Notes
+    if (pathname === '/api/notes' && req.method === 'GET') {
+      if (fs.existsSync(NOTES_FILE)) {
+        const notesData = JSON.parse(fs.readFileSync(NOTES_FILE, 'utf-8'));
+        return sendJSON(res, 200, notesData);
+      }
+      return sendJSON(res, 200, {
+        contentHtml: '',
+        lastUpdated: '',
+        lastAuthor: 'Rajesh Vedula',
+        lastRole: 'Delivery'
+      });
+    }
+
+    // POST /api/notes - Save Active Engineer Dashboard Notes
+    if (pathname === '/api/notes' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const notesData = {
+        contentHtml: body.contentHtml || '',
+        lastUpdated: new Date().toISOString(),
+        lastAuthor: body.user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        lastRole: body.role || req.headers['x-user-role'] || 'Delivery'
+      };
+      fs.writeFileSync(NOTES_FILE, JSON.stringify(notesData, null, 2), 'utf-8');
+
+      recordAuditLog({
+        user: notesData.lastAuthor,
+        role: notesData.lastRole,
+        entityType: 'Dashboard Notes',
+        entityId: 'NOTES-MAIN',
+        entityName: 'Active Engineer Dashboard Notes',
+        action: 'UPDATE',
+        changes: [{ field: 'contentHtml', oldValue: '...', newValue: 'Saved rich text notes' }],
+        summary: `Dashboard Notes updated by ${notesData.lastAuthor} (${notesData.lastRole})`
+      });
+
+      return sendJSON(res, 200, {
+        message: 'Dashboard notes saved successfully',
+        notes: notesData
+      });
     }
 
     // Static assets
