@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261130_v2">
+  <link rel="stylesheet" href="/styles.css?v=20261130_v3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -50,12 +50,9 @@
           </div>
 
           <div class="form-group" style="margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <label for="loginPassword" style="font-size: 12.5px; font-weight: 600; color: var(--neutral-700);">
-                Password
-              </label>
-              <span class="login-pwd-hint">Default: <code>password123</code></span>
-            </div>
+            <label for="loginPassword" style="font-size: 12.5px; font-weight: 600; color: var(--neutral-700); margin-bottom: 4px; display: block;">
+              Password
+            </label>
             <div class="login-input-wrap">
               <i class="fas fa-lock"></i>
               <input type="password" id="loginPassword" placeholder="Enter portal password" value="password123" required autocomplete="current-password">
@@ -70,7 +67,6 @@
               <input type="checkbox" id="loginRememberMe" checked>
               <span>Remember this session</span>
             </label>
-            <span class="login-env-pill"><i class="fas fa-cloud"></i> FY2026 Live Portal</span>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block btn-login-submit" id="btnLoginSubmit">
@@ -1779,6 +1775,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261130_v2"></script>
+  <script src="/app.js?v=20261130_v3"></script>
 </body>
 </html>

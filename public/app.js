@@ -3295,15 +3295,6 @@ async function renderLoginPersonas() {
     'Admin': 'avatar-admin'
   };
 
-  const rolePermissionHint = {
-    'Delivery': 'Projects & Manager Notes',
-    'HR': 'Employee Profiles & Hiring',
-    'Operations': '16M Utilization & Locations',
-    'IT Help Desk': 'PLC Access & Credentials',
-    'Finance': 'Billing Codes & Budgets',
-    'Admin': 'Full Enterprise Governance'
-  };
-
   grid.innerHTML = personas.map(p => `
     <div class="persona-tile" onclick="loginWithPersona('${escapeHTML(p.id)}')" title="Click to sign in as ${escapeHTML(p.name)} (${escapeHTML(p.role)})">
       <div class="persona-tile-avatar ${roleAvatarMap[p.role] || 'avatar-delivery'}">
@@ -3312,9 +3303,6 @@ async function renderLoginPersonas() {
       <div class="persona-tile-meta">
         <span class="persona-tile-role">${escapeHTML(p.role)} Lead</span>
         <span class="persona-tile-name">${escapeHTML(p.name)}</span>
-        <span style="font-size: 9.5px; color: var(--neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          ${rolePermissionHint[p.role] || 'Team Portal Access'}
-        </span>
       </div>
     </div>
   `).join('');
