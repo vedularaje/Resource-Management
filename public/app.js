@@ -79,6 +79,7 @@ function initModalHandlers() {
       closeProjectReviewModal();
       closeHiringTableModal();
       closeAuditTrailModal();
+      closeNotesDrawer();
     }
   });
 }
@@ -88,9 +89,11 @@ function initNavigation() {
   const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
   navItems.forEach(item => {
     item.addEventListener('click', (e) => {
-      e.preventDefault();
       const pageId = item.getAttribute('data-page');
-      switchPage(pageId);
+      if (pageId) {
+        e.preventDefault();
+        switchPage(pageId);
+      }
     });
   });
 
@@ -3592,14 +3595,47 @@ function applyRolePermissionsToForm() {
 }
 
 /* ==========================================================================
-   ACTIVE ENGINEER DASHBOARD NOTES CONTROLLER
+   EXECUTIVE & OPERATIONS NOTES CONTROLLER (SIDEBAR WIDGET & FULL DRAWER)
    ========================================================================== */
 
+function openNotesDrawer() {
+  const modal = document.getElementById('notesDrawerModal');
+  if (!modal) return;
+  modal.classList.add('active', 'open');
+
+  // Sync content into modal editor from sidebar if needed
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  const drawerEd = document.getElementById('dashboardNotesEditor');
+  if (sidebarEd && drawerEd && sidebarEd.innerHTML) {
+    drawerEd.innerHTML = sidebarEd.innerHTML;
+  }
+  if (drawerEd) {
+    drawerEd.focus();
+  }
+}
+
+function closeNotesDrawer() {
+  const modal = document.getElementById('notesDrawerModal');
+  if (modal) modal.classList.remove('active', 'open');
+
+  // Sync content back to sidebar
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  const drawerEd = document.getElementById('dashboardNotesEditor');
+  if (sidebarEd && drawerEd && drawerEd.innerHTML) {
+    sidebarEd.innerHTML = drawerEd.innerHTML;
+  }
+}
+
+function handleNotesModalBackdrop(event) {
+  if (event.target.id === 'notesDrawerModal') {
+    closeNotesDrawer();
+  }
+}
+
 async function loadDashboardNotes() {
-  const editor = document.getElementById('dashboardNotesEditor');
+  const drawerEd = document.getElementById('dashboardNotesEditor');
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
   const lastAuthorEl = document.getElementById('notesLastAuthor');
-  const statusBadge = document.getElementById('notesSaveStatus');
-  if (!editor) return;
 
   try {
     const res = await fetch('/api/notes');
@@ -3608,7 +3644,8 @@ async function loadDashboardNotes() {
     state.dashboardNotes = data;
 
     if (data.contentHtml) {
-      editor.innerHTML = data.contentHtml;
+      if (drawerEd) drawerEd.innerHTML = data.contentHtml;
+      if (sidebarEd) sidebarEd.innerHTML = data.contentHtml;
     }
 
     if (lastAuthorEl && data.lastAuthor) {
@@ -3616,21 +3653,63 @@ async function loadDashboardNotes() {
       lastAuthorEl.textContent = `Last modified by ${data.lastAuthor} (${data.lastRole || 'Delivery'})${timeStr ? ' • ' + timeStr : ''}`;
     }
 
+    setNotesSyncStatus(true);
+
+    // Two-way sync listeners
+    if (drawerEd) {
+      drawerEd.addEventListener('input', () => {
+        if (sidebarEd && sidebarEd !== document.activeElement) {
+          sidebarEd.innerHTML = drawerEd.innerHTML;
+        }
+        setNotesSyncStatus(false);
+      });
+    }
+
+    if (sidebarEd) {
+      sidebarEd.addEventListener('input', () => {
+        if (drawerEd && drawerEd !== document.activeElement) {
+          drawerEd.innerHTML = sidebarEd.innerHTML;
+        }
+        setNotesSyncStatus(false);
+      });
+    }
+
+  } catch (err) {
+    console.error('Failed to load notes:', err);
+  }
+}
+
+function setNotesSyncStatus(isSynced, isSaving = false) {
+  const statusBadge = document.getElementById('notesSaveStatus');
+  const sidebarSync = document.getElementById('sidebarNotesSync');
+
+  if (isSaving) {
+    if (statusBadge) {
+      statusBadge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
+      statusBadge.className = 'notes-status-badge saving';
+    }
+    if (sidebarSync) {
+      sidebarSync.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+      sidebarSync.className = 'sidebar-notes-sync-badge saving';
+    }
+  } else if (isSynced) {
     if (statusBadge) {
       statusBadge.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
       statusBadge.className = 'notes-status-badge';
     }
-
-    // Attach dirty listener
-    editor.addEventListener('input', () => {
-      if (statusBadge && !statusBadge.classList.contains('dirty')) {
-        statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
-        statusBadge.className = 'notes-status-badge dirty';
-      }
-    });
-
-  } catch (err) {
-    console.error('Failed to load dashboard notes:', err);
+    if (sidebarSync) {
+      sidebarSync.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
+      sidebarSync.className = 'sidebar-notes-sync-badge';
+    }
+  } else {
+    if (statusBadge) {
+      statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
+      statusBadge.className = 'notes-status-badge dirty';
+    }
+    if (sidebarSync) {
+      sidebarSync.innerHTML = `<i class="fas fa-pen"></i> Unsaved`;
+      sidebarSync.className = 'sidebar-notes-sync-badge dirty';
+    }
   }
 }
 
@@ -3639,12 +3718,10 @@ function execNoteCmd(cmd, val = null) {
   if (!editor) return;
   editor.focus();
   document.execCommand(cmd, false, val);
+  setNotesSyncStatus(false);
 
-  const statusBadge = document.getElementById('notesSaveStatus');
-  if (statusBadge) {
-    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
-    statusBadge.className = 'notes-status-badge dirty';
-  }
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  if (sidebarEd) sidebarEd.innerHTML = editor.innerHTML;
 }
 
 function insertNotePill(type) {
@@ -3662,12 +3739,31 @@ function insertNotePill(type) {
   }
 
   insertHtmlAtCursor(html);
+  setNotesSyncStatus(false);
 
-  const statusBadge = document.getElementById('notesSaveStatus');
-  if (statusBadge) {
-    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
-    statusBadge.className = 'notes-status-badge dirty';
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  if (sidebarEd) sidebarEd.innerHTML = editor.innerHTML;
+}
+
+function insertSidebarNotePill(type) {
+  const editor = document.getElementById('sidebarNotesEditor');
+  if (!editor) return;
+  editor.focus();
+
+  let html = '';
+  if (type === 'action') {
+    html = `&nbsp;<span class="note-pill pill-action"><i class="fas fa-tasks"></i> ACTION ITEM</span>&nbsp;`;
+  } else if (type === 'decision') {
+    html = `&nbsp;<span class="note-pill pill-decision"><i class="fas fa-check-double"></i> DECISION</span>&nbsp;`;
+  } else if (type === 'priority') {
+    html = `&nbsp;<span class="note-pill pill-priority"><i class="fas fa-exclamation-triangle"></i> HIGH PRIORITY</span>&nbsp;`;
   }
+
+  insertHtmlAtTarget(editor, html);
+  setNotesSyncStatus(false);
+
+  const drawerEd = document.getElementById('dashboardNotesEditor');
+  if (drawerEd) drawerEd.innerHTML = editor.innerHTML;
 }
 
 function insertNoteTimestamp() {
@@ -3681,12 +3777,10 @@ function insertNoteTimestamp() {
   const html = `&nbsp;<span class="note-timestamp"><i class="far fa-clock"></i> ${dateStr} ${timeStr}</span>&nbsp;`;
 
   insertHtmlAtCursor(html);
+  setNotesSyncStatus(false);
 
-  const statusBadge = document.getElementById('notesSaveStatus');
-  if (statusBadge) {
-    statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
-    statusBadge.className = 'notes-status-badge dirty';
-  }
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  if (sidebarEd) sidebarEd.innerHTML = editor.innerHTML;
 }
 
 function insertHtmlAtCursor(html) {
@@ -3714,19 +3808,39 @@ function insertHtmlAtCursor(html) {
   }
 }
 
-async function saveDashboardNotes() {
-  const editor = document.getElementById('dashboardNotesEditor');
-  const statusBadge = document.getElementById('notesSaveStatus');
-  const btnSave = document.getElementById('btnSaveDashboardNotes');
-  if (!editor) return;
-
-  if (statusBadge) {
-    statusBadge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
-    statusBadge.className = 'notes-status-badge saving';
+function insertHtmlAtTarget(targetEl, html) {
+  const sel = window.getSelection();
+  if (sel && sel.getRangeAt && sel.rangeCount && targetEl.contains(sel.anchorNode)) {
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    const frag = document.createDocumentFragment();
+    let node, lastNode;
+    while ((node = el.firstChild)) {
+      lastNode = frag.appendChild(node);
+    }
+    range.insertNode(frag);
+    if (lastNode) {
+      range.setStartAfter(lastNode);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  } else {
+    targetEl.innerHTML += html;
   }
-  if (btnSave) btnSave.disabled = true;
+}
 
-  const contentHtml = editor.innerHTML;
+async function saveActiveNotes() {
+  const drawerEd = document.getElementById('dashboardNotesEditor');
+  const sidebarEd = document.getElementById('sidebarNotesEditor');
+  const btnSave = document.getElementById('btnSaveDashboardNotes');
+
+  const contentHtml = (drawerEd && drawerEd.innerHTML.trim()) ? drawerEd.innerHTML : (sidebarEd ? sidebarEd.innerHTML : '');
+
+  setNotesSyncStatus(false, true);
+  if (btnSave) btnSave.disabled = true;
 
   try {
     const res = await fetch('/api/notes', {
@@ -3747,10 +3861,7 @@ async function saveDashboardNotes() {
     const data = await res.json();
     state.dashboardNotes = data;
 
-    if (statusBadge) {
-      statusBadge.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
-      statusBadge.className = 'notes-status-badge';
-    }
+    setNotesSyncStatus(true);
 
     const lastAuthorEl = document.getElementById('notesLastAuthor');
     if (lastAuthorEl) {
@@ -3759,17 +3870,18 @@ async function saveDashboardNotes() {
     }
 
     await updateAuditBadgeCount();
-    showToast('Dashboard executive notes saved and logged to audit trail.', 'success');
+    showToast('Executive notes saved and logged to audit trail.', 'success');
   } catch (err) {
-    console.error('Error saving dashboard notes:', err);
-    if (statusBadge) {
-      statusBadge.innerHTML = `<i class="fas fa-exclamation-circle text-danger"></i> Failed to save`;
-      statusBadge.className = 'notes-status-badge dirty';
-    }
-    showToast('Failed to save dashboard notes. Please retry.', 'error');
+    console.error('Error saving notes:', err);
+    setNotesSyncStatus(false);
+    showToast('Failed to save notes. Please retry.', 'error');
   } finally {
     if (btnSave) btnSave.disabled = false;
   }
+}
+
+function saveDashboardNotes() {
+  return saveActiveNotes();
 }
 
 /* ==========================================================================

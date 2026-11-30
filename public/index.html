@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261130_v4">
+  <link rel="stylesheet" href="/styles.css?v=20261201_v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -142,6 +142,44 @@
         <span>Certifications Hub</span>
         <span class="nav-counter" id="navCertCount">359</span>
       </a>
+
+      <div class="nav-section-label">NOTES &amp; OPERATIONS</div>
+      <a href="javascript:void(0)" class="nav-item" id="navItemExecutiveNotes" onclick="openNotesDrawer()" title="Open Executive Notes &amp; Briefings">
+        <i class="fas fa-file-pen"></i>
+        <span>Executive Notes</span>
+        <span class="nav-counter" id="navNotesCounter" style="background: rgba(16, 185, 129, 0.2); color: #10b981; font-weight: 700;">Live</span>
+      </a>
+
+      <!-- ================= SIDEBAR NOTES WIDGET ================= -->
+      <div class="sidebar-notes-widget" id="sidebarNotesWidget">
+        <div class="sidebar-notes-topbar">
+          <div class="sidebar-notes-heading">
+            <i class="fas fa-pen-nib text-primary"></i>
+            <span>Briefing Notes</span>
+          </div>
+          <div class="sidebar-notes-actions-top">
+            <span class="sidebar-notes-sync-badge" id="sidebarNotesSync" title="Notes Sync Status"><i class="fas fa-check-circle"></i> Synced</span>
+            <button type="button" class="btn-sidebar-notes-expand" onclick="openNotesDrawer()" title="Expand Fullscreen Editor">
+              <i class="fas fa-expand-alt"></i>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-notes-editor-wrap">
+          <div class="sidebar-notes-quick-editor" id="sidebarNotesEditor" contenteditable="true" spellcheck="true" placeholder="Quick notes, updates &amp; alerts..."></div>
+        </div>
+        <div class="sidebar-notes-bottom">
+          <div class="sidebar-notes-quick-tags">
+            <button type="button" class="s-tag-btn s-tag-action" onclick="insertSidebarNotePill('action')" title="Insert Action Item">+ Action</button>
+            <button type="button" class="s-tag-btn s-tag-decision" onclick="insertSidebarNotePill('decision')" title="Insert Decision">+ Decision</button>
+            <button type="button" class="s-tag-btn s-tag-priority" onclick="insertSidebarNotePill('priority')" title="Insert High Priority">+ Priority</button>
+          </div>
+          <div class="sidebar-notes-btns">
+            <button type="button" class="btn-sidebar-save-note" onclick="saveActiveNotes()" title="Save Notes">
+              <i class="fas fa-save"></i>
+            </button>
+          </div>
+        </div>
+      </div>
     </nav>
 
     <div class="sidebar-footer">
@@ -360,10 +398,9 @@
                     <span class="chart-card-title"><i class="fas fa-briefcase text-primary"></i> ACCOUNTS (FTE vs CONSULTANTS)</span>
                     <div class="acc-chart-header-right">
                       <div class="acc-view-toggle">
-                        <button type="button" class="btn-toggle-view active" id="btnAccAll" onclick="setAccountChartView('all')" title="View all mapped FTEs & Consultants across accounts">All Mapped (114)</button>
+                        <button type="button" class="btn-toggle-view active" id="btnAccAll" onclick="setAccountChartView('all')" title="View all mapped FTEs &amp; Consultants across accounts">All (114)</button>
                         <button type="button" class="btn-toggle-view" id="btnAccEng" onclick="setAccountChartView('engineers')" title="View active internal engineers across accounts">Active Eng (51)</button>
                       </div>
-                      <span class="chart-tag" id="accFteChartBadge">114 Mapped</span>
                     </div>
                   </div>
                   <div class="chart-canvas-box acc-chart-box">
@@ -472,67 +509,6 @@
               </div>
             </div>
 
-          </div>
-
-          <!-- ================= ROW 3: EXECUTIVE & OPERATIONS NOTES (RICH TEXT EDITOR) ================= -->
-          <div class="card dashboard-notes-card" id="dashboardNotesCard">
-            <div class="notes-header">
-              <div class="notes-title-group">
-                <div class="notes-icon-badge"><i class="fas fa-file-pen"></i></div>
-                <div>
-                  <h3 class="notes-title">Active Engineering Executive &amp; Operations Notes</h3>
-                  <p class="notes-subtitle">Rich-text briefing notes, key decisions, milestone alerts &amp; staffing highlights for active engineering</p>
-                </div>
-              </div>
-              <div class="notes-header-actions">
-                <span class="notes-status-badge" id="notesSaveStatus"><i class="fas fa-check-circle"></i> Synced</span>
-                <button type="button" class="btn btn-xs btn-outline" id="btnNotesAddTimestamp" onclick="insertNoteTimestamp()" title="Insert current timestamp">
-                  <i class="far fa-clock"></i> Timestamp
-                </button>
-                <button type="button" class="btn btn-xs btn-primary" id="btnSaveDashboardNotes" onclick="saveDashboardNotes()">
-                  <i class="fas fa-save"></i> Save Notes
-                </button>
-              </div>
-            </div>
-
-            <div class="notes-toolbar" id="notesToolbar">
-              <div class="tb-group">
-                <button type="button" class="tb-btn" onclick="execNoteCmd('bold')" title="Bold (Ctrl+B)"><i class="fas fa-bold"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('italic')" title="Italic (Ctrl+I)"><i class="fas fa-italic"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('underline')" title="Underline (Ctrl+U)"><i class="fas fa-underline"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('strikeThrough')" title="Strikethrough"><i class="fas fa-strikethrough"></i></button>
-              </div>
-              <span class="tb-sep"></span>
-              <div class="tb-group">
-                <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<h3>')" title="Heading 3"><i class="fas fa-heading"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('insertUnorderedList')" title="Bullet List"><i class="fas fa-list-ul"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('insertOrderedList')" title="Numbered List"><i class="fas fa-list-ol"></i></button>
-                <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<blockquote>')" title="Quote Block"><i class="fas fa-quote-left"></i></button>
-              </div>
-              <span class="tb-sep"></span>
-              <div class="tb-group">
-                <button type="button" class="tb-tag-btn tag-action" onclick="insertNotePill('action')" title="Insert Action Item Tag">
-                  <i class="fas fa-tasks"></i> + Action
-                </button>
-                <button type="button" class="tb-tag-btn tag-decision" onclick="insertNotePill('decision')" title="Insert Decision Tag">
-                  <i class="fas fa-check-double"></i> + Decision
-                </button>
-                <button type="button" class="tb-tag-btn tag-priority" onclick="insertNotePill('priority')" title="Insert High Priority Tag">
-                  <i class="fas fa-exclamation-triangle"></i> + Priority
-                </button>
-              </div>
-              <span class="tb-sep"></span>
-              <div class="tb-group">
-                <button type="button" class="tb-btn" onclick="execNoteCmd('removeFormat')" title="Clear Formatting"><i class="fas fa-remove-format"></i></button>
-              </div>
-              <div class="notes-meta-right">
-                <span class="notes-last-author" id="notesLastAuthor">Author: Rajesh Vedula (Delivery)</span>
-              </div>
-            </div>
-
-            <div class="notes-editor-wrap">
-              <div class="rich-notes-editor" id="dashboardNotesEditor" contenteditable="true" spellcheck="true" placeholder="Enter executive notes, project allocations, staffing updates, or client remarks here..."></div>
-            </div>
           </div>
 
         </div>
@@ -1744,10 +1720,84 @@
     </div>
   </div>
 
+  <!-- ================= EXECUTIVE & OPERATIONS NOTES (FULL RICH-TEXT DRAWER / MODAL) ================= -->
+  <div class="modal-backdrop" id="notesDrawerModal" onclick="handleNotesModalBackdrop(event)">
+    <div class="modal-dialog notes-drawer-dialog">
+      <div class="modal-header">
+        <div class="notes-title-group">
+          <div class="notes-icon-badge"><i class="fas fa-file-pen"></i></div>
+          <div>
+            <h3 class="modal-title">Executive &amp; Operations Notes</h3>
+            <p class="modal-sub">Rich-text briefing notes, key decisions, milestone alerts &amp; staffing highlights for active engineering</p>
+          </div>
+        </div>
+        <div class="notes-header-actions">
+          <span class="notes-status-badge" id="notesSaveStatus"><i class="fas fa-check-circle"></i> Synced</span>
+          <button type="button" class="btn btn-xs btn-outline" id="btnNotesAddTimestamp" onclick="insertNoteTimestamp()" title="Insert current timestamp">
+            <i class="far fa-clock"></i> Timestamp
+          </button>
+          <button type="button" class="btn btn-xs btn-primary" id="btnSaveDashboardNotes" onclick="saveActiveNotes()">
+            <i class="fas fa-save"></i> Save Notes
+          </button>
+          <button type="button" class="icon-btn modal-close-btn" onclick="closeNotesDrawer()" aria-label="Close notes modal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="notes-toolbar" id="notesToolbar">
+        <div class="tb-group">
+          <button type="button" class="tb-btn" onclick="execNoteCmd('bold')" title="Bold (Ctrl+B)"><i class="fas fa-bold"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('italic')" title="Italic (Ctrl+I)"><i class="fas fa-italic"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('underline')" title="Underline (Ctrl+U)"><i class="fas fa-underline"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('strikeThrough')" title="Strikethrough"><i class="fas fa-strikethrough"></i></button>
+        </div>
+        <span class="tb-sep"></span>
+        <div class="tb-group">
+          <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<h3>')" title="Heading 3"><i class="fas fa-heading"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('insertUnorderedList')" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('insertOrderedList')" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+          <button type="button" class="tb-btn" onclick="execNoteCmd('formatBlock', '<blockquote>')" title="Quote Block"><i class="fas fa-quote-left"></i></button>
+        </div>
+        <span class="tb-sep"></span>
+        <div class="tb-group">
+          <button type="button" class="tb-tag-btn tag-action" onclick="insertNotePill('action')" title="Insert Action Item Tag">
+            <i class="fas fa-tasks"></i> + Action
+          </button>
+          <button type="button" class="tb-tag-btn tag-decision" onclick="insertNotePill('decision')" title="Insert Decision Tag">
+            <i class="fas fa-check-double"></i> + Decision
+          </button>
+          <button type="button" class="tb-tag-btn tag-priority" onclick="insertNotePill('priority')" title="Insert High Priority Tag">
+            <i class="fas fa-exclamation-triangle"></i> + Priority
+          </button>
+        </div>
+        <span class="tb-sep"></span>
+        <div class="tb-group">
+          <button type="button" class="tb-btn" onclick="execNoteCmd('removeFormat')" title="Clear Formatting"><i class="fas fa-remove-format"></i></button>
+        </div>
+        <div class="notes-meta-right">
+          <span class="notes-last-author" id="notesLastAuthor">Author: Rajesh Vedula (Delivery)</span>
+        </div>
+      </div>
+
+      <div class="notes-editor-wrap">
+        <div class="rich-notes-editor" id="dashboardNotesEditor" contenteditable="true" spellcheck="true" placeholder="Enter executive notes, project allocations, staffing updates, or client remarks here..."></div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <span class="text-muted" style="font-size: 11.5px;"><i class="fas fa-shield-halved text-primary"></i> All note updates are versioned and logged to Audit Governance.</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeNotesDrawer()">Close</button>
+          <button type="button" class="btn btn-primary" onclick="saveActiveNotes()"><i class="fas fa-save"></i> Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261130_v4"></script>
+  <script src="/app.js?v=20261201_v1"></script>
 </body>
 </html>
