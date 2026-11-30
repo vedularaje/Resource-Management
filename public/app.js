@@ -39,6 +39,7 @@ const state = {
     funnel1: null,
     funnel2: null
   },
+  authUser: null,
   currentRole: localStorage.getItem('b5g_user_role') || 'Delivery',
   currentUser: 'Rajesh Vedula',
   dashboardNotes: null,
@@ -51,10 +52,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   initNavigation();
   initGlobalSearch();
   initModalHandlers();
-  initRoleSwitcher();
-  await loadInitialData();
-  await loadDashboardNotes();
-  await updateAuditBadgeCount();
+
+  // Check user authentication gate
+  const isAuthenticated = await initAuthCheck();
+  if (isAuthenticated) {
+    initRoleSwitcher();
+    await loadInitialData();
+    await loadDashboardNotes();
+    await updateAuditBadgeCount();
+  }
 });
 
 function initModalHandlers() {
@@ -3227,6 +3233,260 @@ function renderCandidateCardItem(c, typeClass) {
       <p class="candidate-card-status">${escapeHTML(c.status)}</p>
     </div>
   `;
+}
+
+/* ==========================================================================
+   AUTHENTICATION & SESSION CONTROLLER
+   ========================================================================== */
+
+const FALLBACK_PERSONAS = [
+  { id: 'USR-001', name: 'Rajesh Vedula', email: 'rajesh.vedula@blue5green.com', role: 'Delivery', title: 'VP, Engineering Services', avatar: 'RV' },
+  { id: 'USR-002', name: 'Priya Sharma', email: 'hr.manager@blue5green.com', role: 'HR', title: 'HR Talent & People Ops Lead', avatar: 'PS' },
+  { id: 'USR-003', name: 'Amit Verma', email: 'ops.lead@blue5green.com', role: 'Operations', title: 'Engineering Operations Manager', avatar: 'AV' },
+  { id: 'USR-004', name: 'Suresh Babu', email: 'it.support@blue5green.com', role: 'IT Help Desk', title: 'Lead Systems & Access Admin', avatar: 'SB' },
+  { id: 'USR-005', name: 'Kavita Nair', email: 'finance@blue5green.com', role: 'Finance', title: 'Finance & Contracts Controller', avatar: 'KN' },
+  { id: 'USR-006', name: 'Executive Admin', email: 'admin@blue5green.com', role: 'Admin', title: 'Enterprise Administrator', avatar: 'EA' }
+];
+
+async function initAuthCheck() {
+  const storedUserJson = localStorage.getItem('b5g_auth_user') || sessionStorage.getItem('b5g_auth_user');
+  const storedToken = localStorage.getItem('b5g_auth_token') || sessionStorage.getItem('b5g_auth_token');
+
+  if (storedUserJson && storedToken) {
+    try {
+      const user = JSON.parse(storedUserJson);
+      state.authUser = user;
+      state.currentUser = user.name || 'Rajesh Vedula';
+      state.currentRole = user.role || 'Delivery';
+      document.body.classList.remove('not-authenticated');
+      updateSidebarUserProfile(user);
+      return true;
+    } catch (e) {
+      // Invalid session, proceed to login
+    }
+  }
+
+  // Not authenticated: show login screen
+  document.body.classList.add('not-authenticated');
+  await renderLoginPersonas();
+  return false;
+}
+
+async function renderLoginPersonas() {
+  const grid = document.getElementById('loginPersonasGrid');
+  if (!grid) return;
+
+  let personas = FALLBACK_PERSONAS;
+  try {
+    const res = await fetch('/api/auth/personas');
+    if (res.ok) {
+      personas = await res.json();
+    }
+  } catch (e) {
+    // Fall back to preset
+  }
+
+  const roleAvatarMap = {
+    'Delivery': 'avatar-delivery',
+    'HR': 'avatar-hr',
+    'Operations': 'avatar-operations',
+    'IT Help Desk': 'avatar-it',
+    'Finance': 'avatar-finance',
+    'Admin': 'avatar-admin'
+  };
+
+  const rolePermissionHint = {
+    'Delivery': 'Projects & Manager Notes',
+    'HR': 'Employee Profiles & Hiring',
+    'Operations': '16M Utilization & Locations',
+    'IT Help Desk': 'PLC Access & Credentials',
+    'Finance': 'Billing Codes & Budgets',
+    'Admin': 'Full Enterprise Governance'
+  };
+
+  grid.innerHTML = personas.map(p => `
+    <div class="persona-tile" onclick="loginWithPersona('${escapeHTML(p.id)}')" title="Click to sign in as ${escapeHTML(p.name)} (${escapeHTML(p.role)})">
+      <div class="persona-tile-avatar ${roleAvatarMap[p.role] || 'avatar-delivery'}">
+        ${escapeHTML(p.avatar || p.name.slice(0, 2).toUpperCase())}
+      </div>
+      <div class="persona-tile-meta">
+        <span class="persona-tile-role">${escapeHTML(p.role)} Lead</span>
+        <span class="persona-tile-name">${escapeHTML(p.name)}</span>
+        <span style="font-size: 9.5px; color: var(--neutral-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          ${rolePermissionHint[p.role] || 'Team Portal Access'}
+        </span>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function handleLoginSubmit(event) {
+  event.preventDefault();
+
+  const email = (document.getElementById('loginEmail')?.value || '').trim();
+  const password = (document.getElementById('loginPassword')?.value || '').trim();
+  const rememberMe = !!document.getElementById('loginRememberMe')?.checked;
+
+  const btnSubmit = document.getElementById('btnLoginSubmit');
+  const errorAlert = document.getElementById('loginErrorAlert');
+  const errorMsg = document.getElementById('loginErrorMsg');
+
+  if (errorAlert) errorAlert.style.display = 'none';
+
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Validating Credentials...`;
+  }
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Authentication failed. Please verify your credentials.');
+    }
+
+    await performLoginSuccess(data.user, data.token, rememberMe);
+  } catch (err) {
+    console.error('Login error:', err);
+    if (errorAlert && errorMsg) {
+      errorMsg.textContent = err.message || 'Invalid email or password.';
+      errorAlert.style.display = 'flex';
+    }
+  } finally {
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Engineering Pilot</span>`;
+    }
+  }
+}
+
+async function loginWithPersona(personaId) {
+  const btnSubmit = document.getElementById('btnLoginSubmit');
+  const errorAlert = document.getElementById('loginErrorAlert');
+  if (errorAlert) errorAlert.style.display = 'none';
+
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Authenticating Persona...`;
+  }
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personaId })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to authenticate persona');
+
+    const rememberMe = !!document.getElementById('loginRememberMe')?.checked;
+    await performLoginSuccess(data.user, data.token, rememberMe);
+  } catch (err) {
+    console.error('Persona login error:', err);
+    if (errorAlert) {
+      const msgEl = document.getElementById('loginErrorMsg');
+      if (msgEl) msgEl.textContent = err.message;
+      errorAlert.style.display = 'flex';
+    }
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Engineering Pilot</span>`;
+    }
+  }
+}
+
+async function performLoginSuccess(user, token, rememberMe) {
+  state.authUser = user;
+  state.currentUser = user.name;
+  state.currentRole = user.role;
+
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem('b5g_auth_user', JSON.stringify(user));
+  storage.setItem('b5g_auth_token', token);
+  localStorage.setItem('b5g_user_role', user.role);
+
+  // Hide login screen and reveal app
+  document.body.classList.remove('not-authenticated');
+  updateSidebarUserProfile(user);
+  initRoleSwitcher();
+
+  // Load app data
+  await loadInitialData();
+  await loadDashboardNotes();
+  await updateAuditBadgeCount();
+
+  showToast(`Welcome back, ${user.name}! Authenticated as ${user.role}.`, 'success');
+}
+
+function updateSidebarUserProfile(user) {
+  if (!user) return;
+  const avatarEl = document.getElementById('sidebarUserAvatar');
+  const nameEl = document.getElementById('sidebarUserName');
+  const titleEl = document.getElementById('sidebarUserTitle');
+
+  if (avatarEl) avatarEl.textContent = user.avatar || user.name.slice(0, 2).toUpperCase();
+  if (nameEl) nameEl.textContent = user.name;
+  if (titleEl) titleEl.textContent = user.title || `${user.role} Lead`;
+}
+
+function togglePasswordVisibility() {
+  const pwdInput = document.getElementById('loginPassword');
+  const icon = document.getElementById('togglePwdIcon');
+  if (!pwdInput || !icon) return;
+
+  if (pwdInput.type === 'password') {
+    pwdInput.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+  } else {
+    pwdInput.type = 'password';
+    icon.className = 'fas fa-eye';
+  }
+}
+
+async function handleLogout() {
+  const userName = state.currentUser || 'User';
+  const userRole = state.currentRole || 'Delivery';
+
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-name': userName,
+        'x-user-role': userRole
+      },
+      body: JSON.stringify({ name: userName, role: userRole })
+    });
+  } catch (e) {
+    // Ignore network error on logout
+  }
+
+  // Clear session
+  localStorage.removeItem('b5g_auth_user');
+  localStorage.removeItem('b5g_auth_token');
+  sessionStorage.removeItem('b5g_auth_user');
+  sessionStorage.removeItem('b5g_auth_token');
+
+  state.authUser = null;
+
+  // Show login screen
+  document.body.classList.add('not-authenticated');
+  const emailInput = document.getElementById('loginEmail');
+  if (emailInput) {
+    emailInput.value = '';
+    emailInput.focus();
+  }
+  const errorAlert = document.getElementById('loginErrorAlert');
+  if (errorAlert) errorAlert.style.display = 'none';
+
+  renderLoginPersonas();
+  showToast('You have been logged out of the portal.', 'info');
 }
 
 /* ==========================================================================

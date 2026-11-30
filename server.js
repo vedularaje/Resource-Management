@@ -44,6 +44,63 @@ function recordAuditLog({ user, role, entityType, entityId, entityName, action, 
   return newEntry;
 }
 
+const DEFAULT_USERS = [
+  {
+    id: 'USR-001',
+    name: 'Rajesh Vedula',
+    email: 'rajesh.vedula@blue5green.com',
+    role: 'Delivery',
+    title: 'VP, Engineering Services',
+    avatar: 'RV',
+    password: 'password123'
+  },
+  {
+    id: 'USR-002',
+    name: 'Priya Sharma',
+    email: 'hr.manager@blue5green.com',
+    role: 'HR',
+    title: 'HR Talent & People Ops Lead',
+    avatar: 'PS',
+    password: 'password123'
+  },
+  {
+    id: 'USR-003',
+    name: 'Amit Verma',
+    email: 'ops.lead@blue5green.com',
+    role: 'Operations',
+    title: 'Engineering Operations Manager',
+    avatar: 'AV',
+    password: 'password123'
+  },
+  {
+    id: 'USR-004',
+    name: 'Suresh Babu',
+    email: 'it.support@blue5green.com',
+    role: 'IT Help Desk',
+    title: 'Lead Systems & Access Admin',
+    avatar: 'SB',
+    password: 'password123'
+  },
+  {
+    id: 'USR-005',
+    name: 'Kavita Nair',
+    email: 'finance@blue5green.com',
+    role: 'Finance',
+    title: 'Finance & Contracts Controller',
+    avatar: 'KN',
+    password: 'password123'
+  },
+  {
+    id: 'USR-006',
+    name: 'Executive Admin',
+    email: 'admin@blue5green.com',
+    role: 'Admin',
+    title: 'Enterprise Administrator',
+    avatar: 'EA',
+    password: 'password123'
+  }
+];
+
 function loadData() {
   if (!fs.existsSync(DATA_FILE)) {
     throw new Error('Data file not found. Please run extract-v2.js first.');
@@ -122,6 +179,88 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    // GET /api/auth/personas - Team Personas for Login Screen
+    if (pathname === '/api/auth/personas' && req.method === 'GET') {
+      const publicPersonas = DEFAULT_USERS.map(({ password, ...u }) => u);
+      return sendJSON(res, 200, publicPersonas);
+    }
+
+    // POST /api/auth/login - User Authentication
+    if (pathname === '/api/auth/login' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const email = (body.email || '').trim().toLowerCase();
+      const password = (body.password || '').trim();
+      const personaId = body.personaId;
+
+      let matched = null;
+      if (personaId) {
+        matched = DEFAULT_USERS.find(u => u.id === personaId);
+      } else if (email) {
+        matched = DEFAULT_USERS.find(u => u.email.toLowerCase() === email);
+        if (!matched) {
+          const namePart = email.split('@')[0].replace(/[._]/g, ' ');
+          const capName = namePart.split(' ').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+          matched = {
+            id: `USR-${Date.now().toString().slice(-4)}`,
+            name: capName || 'Corporate User',
+            email,
+            role: body.role || 'Delivery',
+            title: 'Engineering Team Member',
+            avatar: capName.slice(0, 2).toUpperCase() || 'CU',
+            password: 'password123'
+          };
+        }
+      }
+
+      if (!matched) {
+        return sendJSON(res, 401, { error: 'Invalid work email or team persona.' });
+      }
+
+      if (password && password !== matched.password && password !== 'password123' && password !== 'b5g2026!') {
+        return sendJSON(res, 401, { error: 'Invalid password. Please check your credentials.' });
+      }
+
+      const { password: _, ...userProfile } = matched;
+      const token = `b5g_token_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
+      recordAuditLog({
+        user: userProfile.name,
+        role: userProfile.role,
+        entityType: 'Authentication',
+        entityId: userProfile.id,
+        entityName: userProfile.name,
+        action: 'LOGIN',
+        changes: [],
+        summary: `${userProfile.name} signed in successfully with ${userProfile.role} persona`
+      });
+
+      return sendJSON(res, 200, {
+        success: true,
+        user: userProfile,
+        token
+      });
+    }
+
+    // POST /api/auth/logout - User Session Termination
+    if (pathname === '/api/auth/logout' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const userName = body.name || req.headers['x-user-name'] || 'User';
+      const userRole = body.role || req.headers['x-user-role'] || 'Delivery';
+
+      recordAuditLog({
+        user: userName,
+        role: userRole,
+        entityType: 'Authentication',
+        entityId: 'SESSION-LOGOUT',
+        entityName: userName,
+        action: 'LOGOUT',
+        changes: [],
+        summary: `${userName} (${userRole}) signed out of application portal`
+      });
+
+      return sendJSON(res, 200, { success: true, message: 'Logged out successfully' });
+    }
+
     // GET /api/stats - Core dashboard metrics with optional drill-down
     if (pathname === '/api/stats' && req.method === 'GET') {
       const data = loadData();

@@ -1,5 +1,41 @@
 [
   {
+    "id": "AUDIT-20261130140507-007",
+    "timestamp": "2026-11-30T14:05:07.138Z",
+    "user": "Priya Sharma",
+    "role": "HR",
+    "entityType": "Authentication",
+    "entityId": "SESSION-LOGOUT",
+    "entityName": "Priya Sharma",
+    "action": "LOGOUT",
+    "changes": [],
+    "summary": "Priya Sharma (HR) signed out of application portal"
+  },
+  {
+    "id": "AUDIT-20261130140507-006",
+    "timestamp": "2026-11-30T14:05:07.129Z",
+    "user": "Priya Sharma",
+    "role": "HR",
+    "entityType": "Authentication",
+    "entityId": "USR-002",
+    "entityName": "Priya Sharma",
+    "action": "LOGIN",
+    "changes": [],
+    "summary": "Priya Sharma signed in successfully with HR persona"
+  },
+  {
+    "id": "AUDIT-20261130140507-005",
+    "timestamp": "2026-11-30T14:05:07.120Z",
+    "user": "Rajesh Vedula",
+    "role": "Delivery",
+    "entityType": "Authentication",
+    "entityId": "USR-001",
+    "entityName": "Rajesh Vedula",
+    "action": "LOGIN",
+    "changes": [],
+    "summary": "Rajesh Vedula signed in successfully with Delivery persona"
+  },
+  {
     "id": "AUDIT-20261130101120-004",
     "timestamp": "2026-11-30T10:11:20.971Z",
     "user": "Rajesh Vedula",
