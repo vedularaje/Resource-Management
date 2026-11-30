@@ -3241,10 +3241,10 @@ function renderCandidateCardItem(c, typeClass) {
 
 const FALLBACK_PERSONAS = [
   { id: 'USR-001', name: 'Rajesh Vedula', email: 'rajesh.vedula@blue5green.com', role: 'Delivery', title: 'VP, Engineering Services', avatar: 'RV' },
-  { id: 'USR-002', name: 'Priya Sharma', email: 'hr.manager@blue5green.com', role: 'HR', title: 'HR Talent & People Ops Lead', avatar: 'PS' },
-  { id: 'USR-003', name: 'Amit Verma', email: 'ops.lead@blue5green.com', role: 'Operations', title: 'Engineering Operations Manager', avatar: 'AV' },
-  { id: 'USR-004', name: 'Suresh Babu', email: 'it.support@blue5green.com', role: 'IT Help Desk', title: 'Lead Systems & Access Admin', avatar: 'SB' },
-  { id: 'USR-005', name: 'Kavita Nair', email: 'finance@blue5green.com', role: 'Finance', title: 'Finance & Contracts Controller', avatar: 'KN' },
+  { id: 'USR-002', name: 'Ruby Diana', email: 'ruby.diana@blue5green.com', role: 'HR', title: 'Senior Manager - HR Business Partner', avatar: 'RD' },
+  { id: 'USR-003', name: 'Kavitha Rangan', email: 'kavitha.rangan@blue5green.com', role: 'Operations', title: 'Operations & Resource Controller', avatar: 'KR' },
+  { id: 'USR-004', name: 'IT Support Lead', email: 'it.helpdesk@blue5green.com', role: 'IT Help Desk', title: 'Lead Systems & Access Admin', avatar: 'IT' },
+  { id: 'USR-005', name: 'Vidhyaa Padmanathan', email: 'vidhyaa.padmanathan@blue5green.com', role: 'Finance', title: 'Manager - Finance & Accounts', avatar: 'VP' },
   { id: 'USR-006', name: 'Executive Admin', email: 'admin@blue5green.com', role: 'Admin', title: 'Enterprise Administrator', avatar: 'EA' }
 ];
 

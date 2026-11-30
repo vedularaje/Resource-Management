@@ -56,38 +56,38 @@ const DEFAULT_USERS = [
   },
   {
     id: 'USR-002',
-    name: 'Priya Sharma',
-    email: 'hr.manager@blue5green.com',
+    name: 'Ruby Diana',
+    email: 'ruby.diana@blue5green.com',
     role: 'HR',
-    title: 'HR Talent & People Ops Lead',
-    avatar: 'PS',
+    title: 'Senior Manager - HR Business Partner',
+    avatar: 'RD',
     password: 'password123'
   },
   {
     id: 'USR-003',
-    name: 'Amit Verma',
-    email: 'ops.lead@blue5green.com',
+    name: 'Kavitha Rangan',
+    email: 'kavitha.rangan@blue5green.com',
     role: 'Operations',
-    title: 'Engineering Operations Manager',
-    avatar: 'AV',
+    title: 'Operations & Resource Controller',
+    avatar: 'KR',
     password: 'password123'
   },
   {
     id: 'USR-004',
-    name: 'Suresh Babu',
-    email: 'it.support@blue5green.com',
+    name: 'IT Support Lead',
+    email: 'it.helpdesk@blue5green.com',
     role: 'IT Help Desk',
     title: 'Lead Systems & Access Admin',
-    avatar: 'SB',
+    avatar: 'IT',
     password: 'password123'
   },
   {
     id: 'USR-005',
-    name: 'Kavita Nair',
-    email: 'finance@blue5green.com',
+    name: 'Vidhyaa Padmanathan',
+    email: 'vidhyaa.padmanathan@blue5green.com',
     role: 'Finance',
-    title: 'Finance & Contracts Controller',
-    avatar: 'KN',
+    title: 'Manager - Finance & Accounts',
+    avatar: 'VP',
     password: 'password123'
   },
   {
