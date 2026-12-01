@@ -3519,7 +3519,8 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
       st.includes('unresponsive') ||
       st.includes('withdrawn') ||
       st.includes('hold') ||
-      st.includes('screening')
+      st.includes('screening') ||
+      st.includes('no show')
     ) {
       offeredList.push(c);
     } else if (st.includes('l3')) {
@@ -4464,9 +4465,13 @@ function buildCandidateRowHtml(c, idx) {
     'L2 Scheduled',
     'L2 F2F Scheduled',
     'L2 Pending Schedule',
+    'L2 Yet to be Scheduled',
     'L3 Scheduled',
+    'L3 Yet to be Scheduled',
     'Interview On Hold',
     'Candidate on Hold',
+    'Candidate No show',
+    'Drop out',
     'Offer Dropped Out',
     'Declined / Drop out',
     'Unresponsive / Drop out',
@@ -4578,7 +4583,7 @@ async function saveHiringTableChanges() {
       } else if (lowerStage.includes('yet to offer') || lowerStage.includes('yet to join') || lowerStage.includes('offered') || lowerStage.includes('offer pending')) {
         badge = 'badge-warning';
         category = 'offered';
-      } else if (lowerStage.includes('drop') || lowerStage.includes('withdrawn') || lowerStage.includes('declined')) {
+      } else if (lowerStage.includes('drop') || lowerStage.includes('withdrawn') || lowerStage.includes('declined') || lowerStage.includes('no show')) {
         badge = 'badge-danger';
         category = 'offered';
       } else if (lowerStage.includes('sched') && !lowerStage.includes('pending') && !lowerStage.includes('yet')) {
