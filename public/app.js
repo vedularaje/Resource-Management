@@ -3350,7 +3350,7 @@ async function handleLoginSubmit(event) {
   } finally {
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Engineering Pilot</span>`;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Delivery Team</span>`;
     }
   }
 }
@@ -3386,7 +3386,7 @@ async function loginWithPersona(personaId) {
     }
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Engineering Pilot</span>`;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Delivery Team</span>`;
     }
   }
 }
