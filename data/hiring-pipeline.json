@@ -1,36 +1,40 @@
 {
   "meta": {
-    "lastUpdated": "Nov 30, 2026",
+    "lastUpdated": "Dec 1, 2026",
     "hiringManager": "Rajesh Vedula",
     "totalOpenPositions": 9,
-    "totalSubmissions": 69,
-    "totalL1Schedules": 62,
-    "totalL1Selects": 18,
-    "totalL1Pending": 5,
-    "totalL2Schedules": 17,
+    "totalSubmissions": 84,
+    "totalL1Schedules": 77,
+    "totalL1Selects": 20,
+    "totalL1Pending": 1,
+    "totalL2Schedules": 20,
     "totalL2Selects": 6,
     "totalL2Hold": 0,
-    "totalL2Pending": 1,
+    "totalL2Pending": 0,
     "totalL3Schedules": 6,
-    "totalL3Selects": 6,
-    "totalL3Hold": 2,
+    "totalL3Selects": 7,
+    "totalL3Hold": 1,
     "totalL3Pending": 0,
-    "totalOffered": 4,
+    "totalOffered": 2,
     "totalDropouts": 3,
-    "totalJoined": 2
+    "totalJoined": 2,
+    "totalTarget": 9,
+    "activeRoles": 3
   },
   "requisitions": [
     {
       "id": "REQ-001",
       "title": "Sr Salesforce Engineer",
+      "role": "Sr Salesforce Engineer",
       "hiringManager": "Rajesh",
       "openDate": "Oct 15th 2026",
+      "reqOpenDate": "Oct 15th 2026",
       "positions": 5,
-      "submissions": 44,
+      "submissions": 56,
       "l1": {
-        "scheduled": 39,
+        "scheduled": 51,
         "selects": 12,
-        "yetToSchedule": 2,
+        "yetToSchedule": 0,
         "hold": 0
       },
       "l2": {
@@ -41,209 +45,289 @@
       },
       "l3": {
         "scheduled": 6,
-        "selects": 4,
-        "hold": 2,
+        "selects": 5,
+        "hold": 1,
         "pendingSchedule": 0
       },
       "offered": 2,
       "dropouts": 2,
       "joined": 1,
-      "comment": "Yogesh: L1 interview feedback awaited. Karthiyan: L1 scheduled for 03 Dec. Pavan: L1 scheduled for 24 Nov. Venkata Chalam: L2 F2F scheduled for 24 Nov. Anji Reddy: L2 scheduled for 26 Nov. Naveen: L2 scheduled for 27 Nov. Riya: Final Select; offer to be rolled out. Tejaswi: Candidate currently on hold. Sai Chaitanya (L3 Selected): Declined offer after accepting Salesforce opportunity. Priyanka (L3 Selected): Not responding to communications. Narmada: Joined on 28 Oct.",
+      "outcomes": {
+        "offered": 2,
+        "dropouts": 2,
+        "joined": 1
+      },
+      "funnel1": {
+        "l1Selects": 12,
+        "l2Selects": 6,
+        "l3Selects": 5,
+        "offered": 2,
+        "joined": 1
+      },
+      "funnel2": {
+        "submissions": 56,
+        "l1Pending": 0,
+        "l2Pending": 0,
+        "l3Pending": 0
+      },
       "candidates": [
         {
+          "id": "CAND-1",
           "name": "Narmada Pasupuleti",
+          "role": "Sr Salesforce Engineer",
           "stage": "Joined",
+          "date": "Oct 28, 2026",
+          "comments": "Joined organization on Oct 28, 2026",
           "status": "Joined organization on Oct 28, 2026",
           "badge": "badge-active",
           "category": "joined"
         },
         {
-          "name": "Pavan",
-          "stage": "L1 Scheduled",
-          "status": "L1 interview scheduled for Nov 24, 2026",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
-          "name": "Venkata Chalam",
-          "stage": "L2 F2F Scheduled",
-          "status": "L2 Face-to-Face interview scheduled for Nov 24, 2026",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
-          "name": "Anji Reddy",
-          "stage": "L2 Scheduled",
-          "status": "L2 interview scheduled for Nov 26, 2026",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
-          "name": "Naveen",
-          "stage": "L2 Scheduled",
-          "status": "L2 interview scheduled for Nov 27, 2026",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
-          "name": "Karthiyan",
-          "stage": "L1 Scheduled",
-          "status": "L1 interview scheduled for Dec 03, 2026",
-          "badge": "badge-purple",
-          "category": "scheduled"
-        },
-        {
-          "name": "Yogesh",
-          "stage": "L1 Conducted / Awaiting Feedback",
-          "status": "L1 interview conducted, evaluation feedback awaited",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
+          "id": "CAND-2",
           "name": "Riya",
-          "stage": "Final Select (Offer Pending)",
-          "status": "Final Select; offer letter in rollout process",
-          "badge": "badge-active",
+          "role": "Sr Salesforce Engineer",
+          "stage": "Offered",
+          "date": "Dec 15, 2026, DOJ",
+          "comments": "Offered DOJ Dec 15",
+          "status": "Offered DOJ Dec 15",
+          "badge": "badge-warning",
           "category": "other"
         },
         {
+          "id": "CAND-3",
           "name": "Tejaswi",
-          "stage": "Candidate on Hold",
-          "status": "Candidate interview progress currently on hold",
-          "badge": "badge-warning",
-          "category": "other"
+          "role": "Sr Salesforce Engineer",
+          "stage": "L3 Scheduled",
+          "date": "",
+          "comments": "Final select offer approval awaited",
+          "status": "Final select offer approval awaited",
+          "badge": "badge-info",
+          "category": "scheduled"
         },
         {
+          "id": "CAND-4",
+          "name": "Aditya Mishra",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 01, 2026",
+          "comments": "L1 interview feedback awaited",
+          "status": "L1 interview feedback awaited",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-5",
+          "name": "Rajaram",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 01, 2026",
+          "comments": "L1 interview feedback awaited",
+          "status": "L1 interview feedback awaited",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-6",
+          "name": "Karthikeyan",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-7",
+          "name": "Murali Krishnan",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-8",
+          "name": "Raja Bharath",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-9",
+          "name": "Naveen",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L2 F2F Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L2 F2F interview scheduled",
+          "status": "L2 F2F interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-10",
+          "name": "Ranjith Kumar",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 03, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-11",
+          "name": "Shaik Jakeer",
+          "role": "Sr Salesforce Engineer",
+          "stage": "L1 Scheduled",
+          "date": "Dec 03, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-12",
           "name": "Sai Chaitanya",
-          "stage": "Declined / Drop out",
-          "status": "L3 selected, declined offer after accepting Salesforce opportunity",
-          "badge": "badge-danger",
+          "role": "Sr Salesforce Engineer",
+          "stage": "Offer Dropped Out",
+          "date": "",
+          "comments": "Sai Chaitanya (L3 Selected): Declined the offer after accepting an opportunity with Salesforce.",
+          "status": "Sai Chaitanya (L3 Selected): Declined the offer after accepting an opportunity with Salesforce.",
+          "badge": "badge-delivery",
           "category": "other"
         },
         {
+          "id": "CAND-13",
           "name": "Priyanka",
-          "stage": "Unresponsive / Drop out",
-          "status": "L3 selected, non-responsive to communication attempts",
-          "badge": "badge-warning",
-          "category": "other"
-        },
-        {
-          "name": "2 Profiles Pending",
-          "stage": "L1 Yet to Schedule",
-          "status": "2 L1 candidate profiles queued for interview scheduling",
+          "role": "Sr Salesforce Engineer",
+          "stage": "Offer Dropped Out",
+          "date": "",
+          "comments": "Priyanka (L3 Selected): Not responding to communication attempts.",
+          "status": "Priyanka (L3 Selected): Not responding to communication attempts.",
           "badge": "badge-delivery",
           "category": "other"
         }
-      ],
-      "funnel1": {
-        "l1Selects": 12,
-        "l2Selects": 6,
-        "l3Selects": 4,
-        "offered": 2,
-        "joined": 1
-      },
-      "funnel2": {
-        "submissions": 44,
-        "l1Pending": 2,
-        "l2Pending": 0,
-        "l3Pending": 0
-      }
+      ]
     },
     {
       "id": "REQ-002",
       "title": "Sr Quality Engineer",
+      "role": "Sr Quality Engineer",
       "hiringManager": "Rajesh",
       "openDate": "Oct 15th 2026",
+      "reqOpenDate": "Oct 15th 2026",
       "positions": 2,
-      "submissions": 18,
+      "submissions": 19,
       "l1": {
-        "scheduled": 18,
-        "selects": 6,
+        "scheduled": 19,
+        "selects": 7,
         "yetToSchedule": 0,
         "hold": 0
       },
       "l2": {
-        "scheduled": 4,
-        "selects": 2,
-        "hold": 0,
-        "pendingSchedule": 1
+        "scheduled": 6,
+        "selects": 0,
+        "hold": 1,
+        "pendingSchedule": 0
       },
       "l3": {
-        "scheduled": 2,
+        "scheduled": 0,
         "selects": 2,
         "hold": 0,
         "pendingSchedule": 0
       },
-      "offered": 2,
+      "offered": 0,
       "dropouts": 1,
       "joined": 1,
-      "comment": "Ashwini: L1 scheduled for 24 Nov. Yuva Chandra: L1 scheduled for 25 Nov. Sukeerthi: L2 yet to be scheduled. Ravi: Final Select (FTE); withdrawn. Vandana: Joined on 23 Nov (C2H for initial 3 months).",
+      "outcomes": {
+        "offered": 0,
+        "dropouts": 1,
+        "joined": 1
+      },
+      "funnel1": {
+        "l1Selects": 7,
+        "l2Selects": 0,
+        "l3Selects": 2,
+        "offered": 0,
+        "joined": 1
+      },
+      "funnel2": {
+        "submissions": 19,
+        "l1Pending": 0,
+        "l2Pending": 0,
+        "l3Pending": 0
+      },
       "candidates": [
         {
-          "name": "Vandana",
-          "stage": "Joined (C2H)",
-          "status": "Joined organization on Nov 23, 2026 (C2H for initial 3 months)",
-          "badge": "badge-active",
-          "category": "joined"
-        },
-        {
-          "name": "Ashwini",
-          "stage": "L1 Scheduled",
-          "status": "L1 interview scheduled for Nov 24, 2026",
+          "id": "CAND-14",
+          "name": "Ashwini Jakkampudi",
+          "role": "Sr Quality Engineer",
+          "stage": "L2 F2F Scheduled",
+          "date": "Nov 30,2026",
+          "comments": "L2 F2F interview feedback is on Hold",
+          "status": "L2 F2F interview feedback is on Hold",
           "badge": "badge-info",
           "category": "scheduled"
         },
         {
-          "name": "Yuva Chandra",
-          "stage": "L1 Scheduled",
-          "status": "L1 interview scheduled for Nov 25, 2026",
-          "badge": "badge-info",
-          "category": "scheduled"
-        },
-        {
+          "id": "CAND-15",
           "name": "Sukeerthi",
+          "role": "Sr Quality Engineer",
           "stage": "L2 Pending Schedule",
-          "status": "Technical qualification complete; L2 round yet to be scheduled",
+          "date": "",
+          "comments": "L2 F2F interview yet to be scheduled",
+          "status": "L2 F2F interview yet to be scheduled",
           "badge": "badge-delivery",
           "category": "other"
         },
         {
+          "id": "CAND-16",
           "name": "Ravi",
+          "role": "Sr Quality Engineer",
           "stage": "Final Select (Withdrawn)",
-          "status": "Final Select (FTE); candidate has withdrawn from process",
-          "badge": "badge-danger",
+          "date": "",
+          "comments": "Ravi: Final Select (FTE); however, the candidate has withdrawn from the process.",
+          "status": "Ravi: Final Select (FTE); however, the candidate has withdrawn from the process.",
+          "badge": "badge-delivery",
           "category": "other"
+        },
+        {
+          "id": "CAND-17",
+          "name": "Vandana",
+          "role": "Sr Quality Engineer",
+          "stage": "Joined",
+          "date": "Nov 23,2026",
+          "comments": "Joined organization on  Nov 23, 2026",
+          "status": "Joined organization on  Nov 23, 2026",
+          "badge": "badge-active",
+          "category": "joined"
         }
-      ],
-      "funnel1": {
-        "l1Selects": 6,
-        "l2Selects": 4,
-        "l3Selects": 2,
-        "offered": 2,
-        "joined": 1
-      },
-      "funnel2": {
-        "submissions": 18,
-        "l1Pending": 0,
-        "l2Pending": 1,
-        "l3Pending": 0
-      }
+      ]
     },
     {
       "id": "REQ-003",
       "title": "Salesforce Technical Architect",
+      "role": "Salesforce Technical Architect",
       "hiringManager": "Rajesh",
       "openDate": "Nov 06th 2026",
+      "reqOpenDate": "Nov 06th 2026",
       "positions": 2,
-      "submissions": 7,
+      "submissions": 9,
       "l1": {
-        "scheduled": 5,
-        "selects": 0,
-        "yetToSchedule": 3,
+        "scheduled": 7,
+        "selects": 1,
+        "yetToSchedule": 1,
         "hold": 0
       },
       "l2": {
-        "scheduled": 0,
+        "scheduled": 1,
         "selects": 0,
         "hold": 0,
         "pendingSchedule": 0
@@ -257,60 +341,296 @@
       "offered": 0,
       "dropouts": 0,
       "joined": 0,
-      "comment": "Sridhar Neeli: L1 scheduled for 25 Nov. Surendranath: L1 scheduled for 27 Nov. Manohar, Madhusudhan, and Praveen Kumar Chada: L1 interviews yet to be scheduled.",
-      "candidates": [
-        {
-          "name": "Sridhar Neeli",
-          "stage": "L1 Scheduled",
-          "status": "L1 architecture evaluation scheduled for Nov 25, 2026",
-          "badge": "badge-purple",
-          "category": "scheduled"
-        },
-        {
-          "name": "Surendranath",
-          "stage": "L1 Scheduled",
-          "status": "L1 architecture evaluation scheduled for Nov 27, 2026",
-          "badge": "badge-purple",
-          "category": "scheduled"
-        },
-        {
-          "name": "Manohar, Madhusudhan & Praveen Chada",
-          "stage": "L1 Yet to Schedule",
-          "status": "3 architect candidate profiles queued for L1 scheduling",
-          "badge": "badge-delivery",
-          "category": "other"
-        }
-      ],
+      "outcomes": {
+        "offered": 0,
+        "dropouts": 0,
+        "joined": 0
+      },
       "funnel1": {
-        "l1Selects": 0,
+        "l1Selects": 1,
         "l2Selects": 0,
         "l3Selects": 0,
         "offered": 0,
         "joined": 0
       },
       "funnel2": {
-        "submissions": 7,
-        "l1Pending": 3,
+        "submissions": 9,
+        "l1Pending": 1,
         "l2Pending": 0,
         "l3Pending": 0
-      }
+      },
+      "candidates": [
+        {
+          "id": "CAND-18",
+          "name": "Surendranath",
+          "role": "Salesforce Technical Architect",
+          "stage": "L2 F2F Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L2 F2F interview scheduled",
+          "status": "L2 F2F interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-19",
+          "name": "Vinoth baskaran",
+          "role": "Salesforce Technical Architect",
+          "stage": "L1 Scheduled",
+          "date": "Dec 02, 2026",
+          "comments": "L1 interview scheduled",
+          "status": "L1 interview scheduled",
+          "badge": "badge-info",
+          "category": "scheduled"
+        },
+        {
+          "id": "CAND-20",
+          "name": "Madhusudhan",
+          "role": "Salesforce Technical Architect",
+          "stage": "Screening In Progress",
+          "date": "Dec 02, 2026",
+          "comments": "L1 interview yet to be scheduled",
+          "status": "L1 interview yet to be scheduled",
+          "badge": "badge-delivery",
+          "category": "other"
+        }
+      ]
     }
   ],
   "summaryTotals": {
     "funnel1": {
-      "l1Selects": 18,
-      "l2Selects": 10,
-      "l3Selects": 6,
-      "offered": 4,
+      "l1Selects": 20,
+      "l2Selects": 6,
+      "l3Selects": 7,
+      "offered": 2,
       "joined": 2
     },
     "funnel2": {
-      "submissions": 69,
-      "l1Pending": 5,
-      "l2Pending": 1,
+      "submissions": 84,
+      "l1Pending": 1,
+      "l2Pending": 0,
       "l3Pending": 0
     }
   },
-  "_user": "Rajesh Vedula",
-  "_role": "HR"
+  "candidates": [
+    {
+      "id": "CAND-1",
+      "name": "Narmada Pasupuleti",
+      "role": "Sr Salesforce Engineer",
+      "stage": "Joined",
+      "date": "Oct 28, 2026",
+      "comments": "Joined organization on Oct 28, 2026",
+      "status": "Joined organization on Oct 28, 2026",
+      "badge": "badge-active",
+      "category": "joined"
+    },
+    {
+      "id": "CAND-2",
+      "name": "Riya",
+      "role": "Sr Salesforce Engineer",
+      "stage": "Offered",
+      "date": "Dec 15, 2026, DOJ",
+      "comments": "Offered DOJ Dec 15",
+      "status": "Offered DOJ Dec 15",
+      "badge": "badge-warning",
+      "category": "other"
+    },
+    {
+      "id": "CAND-3",
+      "name": "Tejaswi",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L3 Scheduled",
+      "date": "",
+      "comments": "Final select offer approval awaited",
+      "status": "Final select offer approval awaited",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-4",
+      "name": "Aditya Mishra",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 01, 2026",
+      "comments": "L1 interview feedback awaited",
+      "status": "L1 interview feedback awaited",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-5",
+      "name": "Rajaram",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 01, 2026",
+      "comments": "L1 interview feedback awaited",
+      "status": "L1 interview feedback awaited",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-6",
+      "name": "Karthikeyan",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-7",
+      "name": "Murali Krishnan",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-8",
+      "name": "Raja Bharath",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-9",
+      "name": "Naveen",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L2 F2F Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L2 F2F interview scheduled",
+      "status": "L2 F2F interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-10",
+      "name": "Ranjith Kumar",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 03, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-11",
+      "name": "Shaik Jakeer",
+      "role": "Sr Salesforce Engineer",
+      "stage": "L1 Scheduled",
+      "date": "Dec 03, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-12",
+      "name": "Sai Chaitanya",
+      "role": "Sr Salesforce Engineer",
+      "stage": "Offer Dropped Out",
+      "date": "",
+      "comments": "Sai Chaitanya (L3 Selected): Declined the offer after accepting an opportunity with Salesforce.",
+      "status": "Sai Chaitanya (L3 Selected): Declined the offer after accepting an opportunity with Salesforce.",
+      "badge": "badge-delivery",
+      "category": "other"
+    },
+    {
+      "id": "CAND-13",
+      "name": "Priyanka",
+      "role": "Sr Salesforce Engineer",
+      "stage": "Offer Dropped Out",
+      "date": "",
+      "comments": "Priyanka (L3 Selected): Not responding to communication attempts.",
+      "status": "Priyanka (L3 Selected): Not responding to communication attempts.",
+      "badge": "badge-delivery",
+      "category": "other"
+    },
+    {
+      "id": "CAND-14",
+      "name": "Ashwini Jakkampudi",
+      "role": "Sr Quality Engineer",
+      "stage": "L2 F2F Scheduled",
+      "date": "Nov 30,2026",
+      "comments": "L2 F2F interview feedback is on Hold",
+      "status": "L2 F2F interview feedback is on Hold",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-15",
+      "name": "Sukeerthi",
+      "role": "Sr Quality Engineer",
+      "stage": "L2 Pending Schedule",
+      "date": "",
+      "comments": "L2 F2F interview yet to be scheduled",
+      "status": "L2 F2F interview yet to be scheduled",
+      "badge": "badge-delivery",
+      "category": "other"
+    },
+    {
+      "id": "CAND-16",
+      "name": "Ravi",
+      "role": "Sr Quality Engineer",
+      "stage": "Final Select (Withdrawn)",
+      "date": "",
+      "comments": "Ravi: Final Select (FTE); however, the candidate has withdrawn from the process.",
+      "status": "Ravi: Final Select (FTE); however, the candidate has withdrawn from the process.",
+      "badge": "badge-delivery",
+      "category": "other"
+    },
+    {
+      "id": "CAND-17",
+      "name": "Vandana",
+      "role": "Sr Quality Engineer",
+      "stage": "Joined",
+      "date": "Nov 23,2026",
+      "comments": "Joined organization on  Nov 23, 2026",
+      "status": "Joined organization on  Nov 23, 2026",
+      "badge": "badge-active",
+      "category": "joined"
+    },
+    {
+      "id": "CAND-18",
+      "name": "Surendranath",
+      "role": "Salesforce Technical Architect",
+      "stage": "L2 F2F Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L2 F2F interview scheduled",
+      "status": "L2 F2F interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-19",
+      "name": "Vinoth baskaran",
+      "role": "Salesforce Technical Architect",
+      "stage": "L1 Scheduled",
+      "date": "Dec 02, 2026",
+      "comments": "L1 interview scheduled",
+      "status": "L1 interview scheduled",
+      "badge": "badge-info",
+      "category": "scheduled"
+    },
+    {
+      "id": "CAND-20",
+      "name": "Madhusudhan",
+      "role": "Salesforce Technical Architect",
+      "stage": "Screening In Progress",
+      "date": "Dec 02, 2026",
+      "comments": "L1 interview yet to be scheduled",
+      "status": "L1 interview yet to be scheduled",
+      "badge": "badge-delivery",
+      "category": "other"
+    }
+  ]
 }

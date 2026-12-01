@@ -44,6 +44,81 @@ function recordAuditLog({ user, role, entityType, entityId, entityName, action, 
   return newEntry;
 }
 
+function normalizeHiringPayload(raw = {}) {
+  const flatCandidates = Array.isArray(raw.candidates) ? raw.candidates : [];
+  const rawReqs = Array.isArray(raw.requisitions) ? raw.requisitions : [];
+  const requisitions = rawReqs.map((req, idx) => {
+    const title = (req.title || req.role || `Requisition ${idx + 1}`).trim();
+    const openDate = req.openDate || req.reqOpenDate || '';
+    const l1 = req.l1 || {};
+    const l2 = req.l2 || {};
+    const l3 = req.l3 || {};
+    const offered = req.outcomes && req.outcomes.offered !== undefined ? Number(req.outcomes.offered) : Number(req.offered || 0);
+    const dropouts = req.outcomes && req.outcomes.dropouts !== undefined ? Number(req.outcomes.dropouts) : Number(req.dropouts || 0);
+    const joined = req.outcomes && req.outcomes.joined !== undefined ? Number(req.outcomes.joined) : Number(req.joined || 0);
+    const matchedFlat = flatCandidates.filter(c => (c.role || '').trim().toLowerCase() === title.toLowerCase());
+    const reqCands = matchedFlat.length > 0 ? matchedFlat : (Array.isArray(req.candidates) ? req.candidates : []);
+    return {
+      ...req,
+      id: req.id || `REQ-${String(idx + 1).padStart(3, '0')}`,
+      title,
+      role: title,
+      openDate,
+      reqOpenDate: openDate,
+      positions: Number(req.positions || 1),
+      submissions: Number(req.submissions || 0),
+      l1: {
+        scheduled: Number(l1.scheduled || 0),
+        selects: Number(l1.selects || 0),
+        yetToSchedule: Number(l1.yetToSchedule || 0),
+        hold: Number(l1.hold || 0)
+      },
+      l2: {
+        scheduled: Number(l2.scheduled || 0),
+        selects: Number(l2.selects || 0),
+        hold: Number(l2.hold || 0),
+        pendingSchedule: Number(l2.pendingSchedule || 0)
+      },
+      l3: {
+        scheduled: Number(l3.scheduled || 0),
+        selects: Number(l3.selects || 0),
+        hold: Number(l3.hold || 0),
+        pendingSchedule: Number(l3.pendingSchedule || 0)
+      },
+      offered,
+      dropouts,
+      joined,
+      outcomes: { offered, dropouts, joined },
+      funnel1: {
+        l1Selects: Number(l1.selects || 0),
+        l2Selects: Number(l2.selects || 0),
+        l3Selects: Number(l3.selects || 0),
+        offered,
+        joined
+      },
+      funnel2: {
+        submissions: Number(req.submissions || 0),
+        l1Pending: Number(l1.yetToSchedule || 0),
+        l2Pending: Number(l2.pendingSchedule || 0),
+        l3Pending: Number(l3.pendingSchedule || 0)
+      },
+      candidates: reqCands.map(c => ({
+        ...c,
+        role: c.role || title,
+        comments: c.comments || c.status || '',
+        status: c.status || c.comments || c.stage || ''
+      }))
+    };
+  });
+
+  const combinedCandidates = flatCandidates.length > 0 ? flatCandidates : requisitions.flatMap(r => r.candidates);
+  return {
+    ...raw,
+    requisitions,
+    candidates: combinedCandidates
+  };
+}
+
 const DEFAULT_USERS = [
   {
     id: 'USR-001',
@@ -809,7 +884,7 @@ const server = http.createServer(async (req, res) => {
     // GET /api/hiring - Hiring Pipeline & Funnel Analytics
     if (pathname === '/api/hiring' && req.method === 'GET') {
       if (fs.existsSync(HIRING_FILE)) {
-        const hiringData = JSON.parse(fs.readFileSync(HIRING_FILE, 'utf-8'));
+        const hiringData = normalizeHiringPayload(JSON.parse(fs.readFileSync(HIRING_FILE, 'utf-8')));
         return sendJSON(res, 200, hiringData);
       }
       return sendJSON(res, 404, { error: 'Hiring data not found' });
@@ -822,20 +897,24 @@ const server = http.createServer(async (req, res) => {
       if (fs.existsSync(HIRING_FILE)) {
         currentData = JSON.parse(fs.readFileSync(HIRING_FILE, 'utf-8'));
       }
-      const updatedData = {
+      const { _user, _role, ...cleanBody } = body;
+      const mergedData = {
         ...currentData,
-        ...body,
+        ...cleanBody,
         meta: {
           ...(currentData.meta || {}),
-          ...(body.meta || {}),
+          ...(cleanBody.meta || {}),
           lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         }
       };
+      delete mergedData._user;
+      delete mergedData._role;
+      const updatedData = normalizeHiringPayload(mergedData);
       fs.writeFileSync(HIRING_FILE, JSON.stringify(updatedData, null, 2), 'utf-8');
 
       recordAuditLog({
-        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
-        role: body._role || req.headers['x-user-role'] || 'HR',
+        user: _user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: _role || req.headers['x-user-role'] || 'HR',
         entityType: 'Hiring Requisition',
         entityId: 'HIRING-PIPELINE',
         entityName: 'Hiring Profiles',
@@ -843,7 +922,7 @@ const server = http.createServer(async (req, res) => {
         changes: [
           { field: 'Requisitions Count', oldValue: String((currentData.requisitions || []).length), newValue: String((updatedData.requisitions || []).length) }
         ],
-        summary: `Hiring profiles and candidate records updated by ${body._role || 'HR'}`
+        summary: `Hiring profiles and candidate records updated by ${_role || 'HR'}`
       });
 
       return sendJSON(res, 200, {

@@ -2513,7 +2513,7 @@ function applyProjectFilters() {
     const totalVal = p.totalHeadcount || (fteVal + consVal);
     const contractType = p.contractType ? `<span class="badge" style="background:#f1f5f9; color:#334155; font-weight:600;">${escapeHTML(p.contractType)}</span>` : '<span class="text-muted">&mdash;</span>';
     const datesStr = (p.startDate || p.calEndDate)
-      ? `<span style="font-size:12px; white-space:nowrap;">${p.startDate || 'TBD'} &rarr; ${p.calEndDate || p.endDate || 'TBD'}</span>`
+      ? `<span style="font-size:11.5px; line-height:1.3;">${p.startDate || 'TBD'} &rarr; ${p.calEndDate || p.endDate || 'TBD'}</span>`
       : '<span class="text-muted">Ongoing</span>';
     const remarks = p.notes || p.remarks || p.valueAdd || (p.resources && p.resources[0]?.comments) || '';
     const isReview = st === 'review';
@@ -2763,6 +2763,7 @@ async function handleProjectReviewSubmit(event) {
 
     renderProjects();
     updateNavCounters();
+    await applyDrillFilters();
     updateAuditBadgeCount();
 
   } catch (err) {
@@ -3030,12 +3031,125 @@ const defaultHiringData = {
   }
 };
 
+function normalizeHiringData(raw) {
+  const src = raw || defaultHiringData;
+  const reqs = Array.isArray(src.requisitions) ? src.requisitions : [];
+  const flatCandidates = Array.isArray(src.candidates) ? src.candidates : [];
+
+  const normalizedReqs = reqs.map((req, idx) => {
+    const title = (req.title || req.role || `Requisition ${idx + 1}`).trim();
+    const openDate = req.openDate || req.reqOpenDate || '';
+    const l1 = req.l1 || {};
+    const l2 = req.l2 || {};
+    const l3 = req.l3 || {};
+    const offered = req.outcomes && req.outcomes.offered !== undefined ? Number(req.outcomes.offered) : Number(req.offered || 0);
+    const dropouts = req.outcomes && req.outcomes.dropouts !== undefined ? Number(req.outcomes.dropouts) : Number(req.dropouts || 0);
+    const joined = req.outcomes && req.outcomes.joined !== undefined ? Number(req.outcomes.joined) : Number(req.joined || 0);
+
+    const matchedFlat = flatCandidates.filter(c =>
+      (c.role || '').trim().toLowerCase() === title.toLowerCase() ||
+      (c.reqId && c.reqId === req.id)
+    );
+    const reqCands = matchedFlat.length > 0
+      ? matchedFlat
+      : (Array.isArray(req.candidates) ? req.candidates : []);
+
+    return {
+      ...req,
+      id: req.id || `REQ-${String(idx + 1).padStart(3, '0')}`,
+      title,
+      role: title,
+      openDate,
+      reqOpenDate: openDate,
+      positions: Number(req.positions || 1),
+      submissions: Number(req.submissions || 0),
+      l1: {
+        scheduled: Number(l1.scheduled || 0),
+        selects: Number(l1.selects || 0),
+        yetToSchedule: Number(l1.yetToSchedule || 0),
+        hold: Number(l1.hold || 0)
+      },
+      l2: {
+        scheduled: Number(l2.scheduled || 0),
+        selects: Number(l2.selects || 0),
+        hold: Number(l2.hold || 0),
+        pendingSchedule: Number(l2.pendingSchedule || 0)
+      },
+      l3: {
+        scheduled: Number(l3.scheduled || 0),
+        selects: Number(l3.selects || 0),
+        hold: Number(l3.hold || 0),
+        pendingSchedule: Number(l3.pendingSchedule || 0)
+      },
+      offered,
+      dropouts,
+      joined,
+      outcomes: { offered, dropouts, joined },
+      funnel1: {
+        l1Selects: Number(l1.selects || 0),
+        l2Selects: Number(l2.selects || 0),
+        l3Selects: Number(l3.selects || 0),
+        offered,
+        joined
+      },
+      funnel2: {
+        submissions: Number(req.submissions || 0),
+        l1Pending: Number(l1.yetToSchedule || 0),
+        l2Pending: Number(l2.pendingSchedule || 0),
+        l3Pending: Number(l3.pendingSchedule || 0)
+      },
+      candidates: reqCands.map(c => ({
+        ...c,
+        role: c.role || title,
+        comments: c.comments || c.status || '',
+        status: c.status || c.comments || c.stage || ''
+      }))
+    };
+  });
+
+  const combinedCandidates = flatCandidates.length > 0
+    ? flatCandidates
+    : normalizedReqs.flatMap(r => r.candidates);
+
+  return {
+    ...src,
+    requisitions: normalizedReqs,
+    candidates: combinedCandidates
+  };
+}
+
 function getHiringData() {
-  return state.hiring || defaultHiringData;
+  return normalizeHiringData(state.hiring || defaultHiringData);
+}
+
+function renderHiringRolePills(data, activeRoleId) {
+  const wrap = document.getElementById('hiringRolePills');
+  if (!wrap) return;
+  const reqs = data.requisitions || [];
+  const iconMap = ['fab fa-salesforce text-primary', 'fas fa-vial text-success', 'fas fa-sitemap text-purple'];
+
+  wrap.innerHTML = reqs.map((req, idx) => {
+    const isActive = req.id === activeRoleId;
+    const pos = req.positions || 1;
+    const icon = iconMap[idx % iconMap.length] || 'fas fa-briefcase text-primary';
+    return `
+      <button type="button" class="hiring-pill-btn ${isActive ? 'active' : ''}" data-role="${escapeHTML(req.id)}" onclick="setHiringRoleFilter('${escapeHTML(req.id)}')">
+        <i class="${icon}"></i> ${escapeHTML(req.title)} (${pos} Position${pos === 1 ? '' : 's'})
+      </button>
+    `;
+  }).join('');
 }
 
 function renderHiringPipeline() {
-  const roleId = state.selectedHiringRole || 'REQ-001';
+  const data = getHiringData();
+  const reqs = data.requisitions || [];
+  let roleId = state.selectedHiringRole || (reqs[0] && reqs[0].id) || 'REQ-001';
+  if (reqs.length > 0 && !reqs.some(r => r.id === roleId)) {
+    roleId = reqs[0].id;
+    state.selectedHiringRole = roleId;
+  }
+
+  renderHiringRolePills(data, roleId);
   renderHiringKPIs(roleId);
   renderFunnel1(roleId);
   renderFunnel2(roleId);
@@ -4261,26 +4375,22 @@ function buildRequisitionRowHtml(r, idx) {
 }
 
 function getAllCandidates() {
-  if (state.hiring && Array.isArray(state.hiring.candidates) && state.hiring.candidates.length > 0) {
-    return state.hiring.candidates;
-  }
-  if (state.hiring && Array.isArray(state.hiring.requisitions)) {
-    const list = [];
-    state.hiring.requisitions.forEach(r => {
-      const role = r.role || r.title || 'Sr Salesforce Engineer';
-      if (Array.isArray(r.candidates)) {
-        r.candidates.forEach(c => {
-          list.push({
-            ...c,
-            role: c.role || role,
-            comments: c.comments || c.status || ''
-          });
+  const data = getHiringData();
+  const list = [];
+  (data.requisitions || []).forEach(r => {
+    const role = r.title || r.role || 'Sr Salesforce Engineer';
+    if (Array.isArray(r.candidates)) {
+      r.candidates.forEach(c => {
+        list.push({
+          ...c,
+          role: c.role || role,
+          comments: c.comments || c.status || ''
         });
-      }
-    });
-    return list;
-  }
-  return [];
+      });
+    }
+  });
+  if (list.length > 0) return list;
+  return Array.isArray(data.candidates) ? data.candidates : [];
 }
 
 function renderHiringCandidateGrid() {
@@ -4297,20 +4407,40 @@ function renderHiringCandidateGrid() {
 }
 
 function buildCandidateRowHtml(c, idx) {
-  const statusOptions = [
+  const baseStatusOptions = [
     'Joined',
+    'Joined (C2H)',
     'Offered',
+    'Final Select (Offer Pending)',
+    'Final Select (Withdrawn)',
     'L1 Scheduled',
+    'L1 Yet to Schedule',
+    'L1 Conducted / Awaiting Feedback',
     'L2 Scheduled',
     'L2 F2F Scheduled',
+    'L2 Pending Schedule',
     'L3 Scheduled',
-    'L1 Conducted / Awaiting Feedback',
     'Interview On Hold',
+    'Candidate on Hold',
     'Offer Dropped Out',
+    'Declined / Drop out',
+    'Unresponsive / Drop out',
     'Screening In Progress'
   ];
 
-  const reqList = (state.hiring && state.hiring.requisitions) ? state.hiring.requisitions.map(r => r.role) : ['Sr Salesforce Engineer', 'Sr Quality Engineer', 'Salesforce Technical Architect'];
+  const currentStage = (c.stage || '').trim();
+  const statusOptions = (currentStage && !baseStatusOptions.includes(currentStage))
+    ? [currentStage, ...baseStatusOptions]
+    : baseStatusOptions;
+
+  const hData = getHiringData();
+  const reqList = (hData.requisitions && hData.requisitions.length > 0)
+    ? hData.requisitions.map(r => r.title || r.role).filter(Boolean)
+    : ['Sr Salesforce Engineer', 'Sr Quality Engineer', 'Salesforce Technical Architect'];
+
+  if (c.role && !reqList.includes(c.role)) {
+    reqList.push(c.role);
+  }
 
   return `
     <tr class="hiring-cand-row" data-index="${idx}">
@@ -4322,7 +4452,7 @@ function buildCandidateRowHtml(c, idx) {
       </td>
       <td>
         <select class="excel-select cand-stage-select">
-          ${statusOptions.map(opt => `<option value="${escapeHTML(opt)}" ${(c.stage === opt || c.status?.includes(opt)) ? 'selected' : ''}>${escapeHTML(opt)}</option>`).join('')}
+          ${statusOptions.map(opt => `<option value="${escapeHTML(opt)}" ${currentStage === opt ? 'selected' : ''}>${escapeHTML(opt)}</option>`).join('')}
         </select>
       </td>
       <td><input type="text" class="excel-input cand-date-input" value="${escapeHTML(c.date || '')}" placeholder="YYYY-MM-DD or Text"></td>
@@ -4381,66 +4511,11 @@ async function saveHiringTableChanges() {
   }
 
   try {
+    const existingReqs = (state.hiring && Array.isArray(state.hiring.requisitions)) ? state.hiring.requisitions : [];
     const reqRows = document.querySelectorAll('#hiringRequisitionsTableBody tr.hiring-req-row');
-    const requisitions = [];
-    let totalTarget = 0;
-    let totalSubmissions = 0;
-    let totalOffered = 0;
-    let totalJoined = 0;
-
-    reqRows.forEach((row, i) => {
-      const getNum = selector => {
-        const val = parseInt(row.querySelector(selector)?.value, 10);
-        return isNaN(val) ? 0 : val;
-      };
-      const getStr = selector => (row.querySelector(selector)?.value || '').trim();
-
-      const positions = Math.max(1, getNum('.req-pos-input'));
-      const submissions = getNum('.req-sub-input');
-      const offered = getNum('.req-offered');
-      const joined = getNum('.req-joined');
-
-      totalTarget += positions;
-      totalSubmissions += submissions;
-      totalOffered += offered;
-      totalJoined += joined;
-
-      const reqObj = {
-        id: row.getAttribute('data-req-id') || `REQ-${String(i + 1).padStart(3, '0')}`,
-        role: getStr('.req-role-input') || `Requisition ${i + 1}`,
-        hiringManager: getStr('.req-mgr-input') || 'Rajesh Vedula',
-        reqOpenDate: getStr('.req-date-input'),
-        positions,
-        submissions,
-        l1: {
-          scheduled: getNum('.req-l1-sched'),
-          selects: getNum('.req-l1-sel'),
-          yetToSchedule: getNum('.req-l1-yet'),
-          hold: getNum('.req-l1-hold')
-        },
-        l2: {
-          scheduled: getNum('.req-l2-sched'),
-          selects: getNum('.req-l2-sel'),
-          hold: getNum('.req-l2-hold')
-        },
-        l3: {
-          scheduled: getNum('.req-l3-sched'),
-          selects: getNum('.req-l3-sel'),
-          hold: getNum('.req-l3-hold')
-        },
-        outcomes: {
-          offered,
-          dropouts: getNum('.req-dropouts'),
-          joined
-        }
-      };
-
-      requisitions.push(reqObj);
-    });
-
     const candRows = document.querySelectorAll('#hiringCandidatesTableBody tr.hiring-cand-row');
-    const candidates = [];
 
+    const candidates = [];
     candRows.forEach((row, i) => {
       const name = (row.querySelector('.cand-name-input')?.value || '').trim();
       if (!name) return;
@@ -4448,11 +4523,19 @@ async function saveHiringTableChanges() {
       const stage = row.querySelector('.cand-stage-select')?.value || 'L1 Scheduled';
       const date = (row.querySelector('.cand-date-input')?.value || '').trim();
       const comments = (row.querySelector('.cand-comments-input')?.value || '').trim();
+      const lowerStage = stage.toLowerCase();
 
       let badge = 'badge-delivery';
-      if (stage === 'Joined') badge = 'badge-active';
-      else if (stage === 'Offered') badge = 'badge-warning';
-      else if (stage.includes('Scheduled')) badge = 'badge-info';
+      let category = 'other';
+      if (lowerStage.includes('joined')) {
+        badge = 'badge-active';
+        category = 'joined';
+      } else if (lowerStage.includes('offered')) {
+        badge = 'badge-warning';
+      } else if (lowerStage.includes('sched') && !lowerStage.includes('pending') && !lowerStage.includes('yet')) {
+        badge = 'badge-info';
+        category = 'scheduled';
+      }
 
       candidates.push({
         id: `CAND-${i + 1}`,
@@ -4461,18 +4544,153 @@ async function saveHiringTableChanges() {
         stage,
         date,
         comments,
-        status: comments || `${stage} • ${date}`,
-        badge
+        status: comments || `${stage}${date ? ' • ' + date : ''}`,
+        badge,
+        category
       });
+    });
+
+    const requisitions = [];
+    let totalTarget = 0;
+    let totalSubmissions = 0;
+    let totalOffered = 0;
+    let totalDropouts = 0;
+    let totalJoined = 0;
+    let totalL1Schedules = 0;
+    let totalL1Selects = 0;
+    let totalL1Pending = 0;
+    let totalL2Schedules = 0;
+    let totalL2Selects = 0;
+    let totalL2Pending = 0;
+    let totalL3Schedules = 0;
+    let totalL3Selects = 0;
+    let totalL3Hold = 0;
+    let totalL3Pending = 0;
+
+    reqRows.forEach((row, i) => {
+      const getNum = selector => {
+        const val = parseInt(row.querySelector(selector)?.value, 10);
+        return isNaN(val) ? 0 : val;
+      };
+      const getStr = selector => (row.querySelector(selector)?.value || '').trim();
+
+      const reqId = row.getAttribute('data-req-id') || `REQ-${String(i + 1).padStart(3, '0')}`;
+      const prevReq = existingReqs.find(r => r.id === reqId) || {};
+      const title = getStr('.req-role-input') || `Requisition ${i + 1}`;
+      const openDate = getStr('.req-date-input');
+      const positions = Math.max(1, getNum('.req-pos-input'));
+      const submissions = getNum('.req-sub-input');
+      const l1Sched = getNum('.req-l1-sched');
+      const l1Sel = getNum('.req-l1-sel');
+      const l1Yet = getNum('.req-l1-yet');
+      const l1Hold = getNum('.req-l1-hold');
+      const l2Sched = getNum('.req-l2-sched');
+      const l2Sel = getNum('.req-l2-sel');
+      const l2Hold = getNum('.req-l2-hold');
+      const l3Sched = getNum('.req-l3-sched');
+      const l3Sel = getNum('.req-l3-sel');
+      const l3Hold = getNum('.req-l3-hold');
+      const offered = getNum('.req-offered');
+      const dropouts = getNum('.req-dropouts');
+      const joined = getNum('.req-joined');
+      const l2Pending = (prevReq.l2 && prevReq.l2.pendingSchedule) || 0;
+      const l3Pending = (prevReq.l3 && prevReq.l3.pendingSchedule) || 0;
+
+      totalTarget += positions;
+      totalSubmissions += submissions;
+      totalOffered += offered;
+      totalDropouts += dropouts;
+      totalJoined += joined;
+      totalL1Schedules += l1Sched;
+      totalL1Selects += l1Sel;
+      totalL1Pending += l1Yet;
+      totalL2Schedules += l2Sched;
+      totalL2Selects += l2Sel;
+      totalL2Pending += l2Pending;
+      totalL3Schedules += l3Sched;
+      totalL3Selects += l3Sel;
+      totalL3Hold += l3Hold;
+      totalL3Pending += l3Pending;
+
+      const reqCands = candidates.filter(c => (c.role || '').trim().toLowerCase() === title.toLowerCase());
+
+      const reqObj = {
+        id: reqId,
+        title,
+        role: title,
+        hiringManager: getStr('.req-mgr-input') || 'Rajesh Vedula',
+        openDate,
+        reqOpenDate: openDate,
+        positions,
+        submissions,
+        l1: {
+          scheduled: l1Sched,
+          selects: l1Sel,
+          yetToSchedule: l1Yet,
+          hold: l1Hold
+        },
+        l2: {
+          scheduled: l2Sched,
+          selects: l2Sel,
+          hold: l2Hold,
+          pendingSchedule: l2Pending
+        },
+        l3: {
+          scheduled: l3Sched,
+          selects: l3Sel,
+          hold: l3Hold,
+          pendingSchedule: l3Pending
+        },
+        offered,
+        dropouts,
+        joined,
+        outcomes: {
+          offered,
+          dropouts,
+          joined
+        },
+        funnel1: {
+          l1Selects: l1Sel,
+          l2Selects: l2Sel,
+          l3Selects: l3Sel,
+          offered,
+          joined
+        },
+        funnel2: {
+          submissions,
+          l1Pending: l1Yet,
+          l2Pending,
+          l3Pending
+        },
+        candidates: reqCands
+      };
+
+      requisitions.push(reqObj);
     });
 
     const payload = {
       requisitions,
       candidates,
+      summaryTotals: {
+        funnel1: { l1Selects: totalL1Selects, l2Selects: totalL2Selects, l3Selects: totalL3Selects, offered: totalOffered, joined: totalJoined },
+        funnel2: { submissions: totalSubmissions, l1Pending: totalL1Pending, l2Pending: totalL2Pending, l3Pending: totalL3Pending }
+      },
       meta: {
+        totalOpenPositions: totalTarget,
         totalTarget,
         totalSubmissions,
+        totalL1Schedules,
+        totalL1Selects,
+        totalL1Pending,
+        totalL2Schedules,
+        totalL2Selects,
+        totalL2Pending,
+        totalL3Schedules,
+        totalL3Selects,
+        totalL3Hold,
+        totalL3Pending,
         totalOffered,
+        totalDropouts,
         totalJoined,
         activeRoles: requisitions.length,
         lastUpdated: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
