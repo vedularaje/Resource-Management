@@ -44,7 +44,13 @@ const state = {
   currentUser: 'Rajesh Vedula',
   dashboardNotes: null,
   auditLogs: [],
-  filteredAuditLogs: []
+  filteredAuditLogs: [],
+  modalDirty: {
+    addEmployeeModal: false,
+    projectReviewModal: false,
+    hiringTableModal: false,
+    notesDrawerModal: false
+  }
 };
 
 // Initialize Application
@@ -63,23 +69,120 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+function setModalDirty(modalId, isDirty) {
+  if (!state.modalDirty) state.modalDirty = {};
+  state.modalDirty[modalId] = !!isDirty;
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.classList.toggle('has-unsaved-changes', !!isDirty);
+    const saveBtn = modal.querySelector('button[type="submit"], #btnSaveHiringTable, #btnSaveDashboardNotes');
+    if (saveBtn) {
+      saveBtn.classList.toggle('btn-pulse-unsaved', !!isDirty);
+    }
+  }
+}
+
+function canCloseModalSafely(modalId) {
+  if (!state.modalDirty || !state.modalDirty[modalId]) return true;
+  return window.confirm(
+    'You have unsaved changes in this form.\n\nClick OK to discard changes and close, or Cancel to stay on the form.'
+  );
+}
+
+function isAnyFormOrNoteDirty() {
+  const dirtyModals = state.modalDirty
+    ? Object.keys(state.modalDirty).some(id => {
+        if (!state.modalDirty[id]) return false;
+        const el = document.getElementById(id);
+        return !!(el && el.classList.contains('active'));
+      })
+    : false;
+  const sidebarSync = document.getElementById('sidebarNotesSync');
+  const notesDirty = !!(sidebarSync && sidebarSync.classList.contains('dirty'));
+  return dirtyModals || notesDirty;
+}
+
+function dispatchSafeModalClose(modalId) {
+  if (modalId === 'addEmployeeModal') return closeAddEmployeeModal();
+  if (modalId === 'projectReviewModal') return closeProjectReviewModal();
+  if (modalId === 'hiringTableModal') return closeHiringTableModal();
+  if (modalId === 'notesDrawerModal') return closeNotesDrawer();
+  if (modalId === 'resourceDetailModal') return closeResourceDetailModal();
+  if (modalId === 'auditTrailModal') return closeAuditTrailModal();
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.remove('active', 'open');
+}
+
 function initModalHandlers() {
+  let backdropMouseDownTarget = null;
+
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) {
-        backdrop.classList.remove('active', 'open');
-      }
+    backdrop.addEventListener('mousedown', (e) => {
+      backdropMouseDownTarget = e.target;
     });
+
+    backdrop.addEventListener('click', (e) => {
+      // Only handle direct clicks that started and ended on the backdrop itself (ignore text-selection drags)
+      if (e.target === backdrop && backdropMouseDownTarget === backdrop) {
+        dispatchSafeModalClose(backdrop.id);
+      }
+      backdropMouseDownTarget = null;
+    });
+  });
+
+  // Track edits inside editable popup forms without auto-saving on scroll or field switch
+  ['addEmployeeModal', 'projectReviewModal', 'hiringTableModal'].forEach(modalId => {
+    const modal = document.getElementById(modalId);
+    if (!modal) return;
+    const markDirty = (e) => {
+      // Ignore search boxes inside dropdown pickers
+      if (e.target && e.target.id === 'certPickerSearch') return;
+      if (modal.classList.contains('active')) {
+        setModalDirty(modalId, true);
+      }
+    };
+    modal.addEventListener('input', markDirty);
+    modal.addEventListener('change', markDirty);
+  });
+
+  // Prevent mouse-wheel scrolling from silently changing focused <input type="number"> values inside popups
+  document.addEventListener('wheel', (e) => {
+    const activeEl = document.activeElement;
+    if (
+      activeEl &&
+      activeEl.tagName === 'INPUT' &&
+      activeEl.type === 'number' &&
+      activeEl.closest('.modal-dialog')
+    ) {
+      activeEl.blur();
+    }
+  }, { passive: true });
+
+  // Warn user before closing or refreshing the browser window if any popup/note has unsaved edits
+  window.addEventListener('beforeunload', (e) => {
+    if (isAnyFormOrNoteDirty()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      closeAddEmployeeModal();
-      closeResourceDetailModal();
-      closeProjectReviewModal();
-      closeHiringTableModal();
-      closeAuditTrailModal();
-      closeNotesDrawer();
+      const openOrder = [
+        'notesDrawerModal',
+        'auditTrailModal',
+        'hiringTableModal',
+        'projectReviewModal',
+        'addEmployeeModal',
+        'resourceDetailModal'
+      ];
+      for (const id of openOrder) {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains('active')) {
+          dispatchSafeModalClose(id);
+          break;
+        }
+      }
     }
   });
 }
@@ -1321,6 +1424,7 @@ function toggleCertSelection(certName) {
     selectedCertNames.add(certName);
   }
   syncCertSelectionsToUI();
+  setModalDirty('addEmployeeModal', true);
   const q = document.getElementById('certPickerSearch')?.value || '';
   renderCertDropdownOptions(q);
 }
@@ -1328,6 +1432,7 @@ function toggleCertSelection(certName) {
 function removeCertSelection(certName) {
   selectedCertNames.delete(certName);
   syncCertSelectionsToUI();
+  setModalDirty('addEmployeeModal', true);
   const q = document.getElementById('certPickerSearch')?.value || '';
   renderCertDropdownOptions(q);
 }
@@ -1444,6 +1549,7 @@ function openAddEmployeeModal() {
   closeCertDropdown();
 
   applyRolePermissionsToForm();
+  setModalDirty('addEmployeeModal', false);
   modal.classList.add('active');
   const fnInput = document.getElementById('empFirstName');
   if (fnInput) fnInput.focus();
@@ -1573,6 +1679,7 @@ function openEditEmployeeModal(empId) {
   setVal('empMappingComments', eng.mappingComments || '');
 
   applyRolePermissionsToForm();
+  setModalDirty('addEmployeeModal', false);
   modal.classList.add('active');
 }
 
@@ -1583,7 +1690,9 @@ function openEditFromDetail() {
   openEditEmployeeModal(empId);
 }
 
-function closeAddEmployeeModal() {
+function closeAddEmployeeModal(force = false) {
+  if (!force && !canCloseModalSafely('addEmployeeModal')) return;
+  setModalDirty('addEmployeeModal', false);
   const modal = document.getElementById('addEmployeeModal');
   if (modal) modal.classList.remove('active', 'open');
   const form = document.getElementById('addEmployeeForm');
@@ -1709,7 +1818,7 @@ async function handleEmployeeSubmit(event) {
     }
     state.stats = data.stats;
 
-    closeAddEmployeeModal();
+    closeAddEmployeeModal(true);
     showToast(`${data.employee.fullName} (${data.employee.employeeId}) successfully ${isEdit ? 'updated' : 'added'}!`, 'success');
 
     updateNavCounters();
@@ -2399,13 +2508,6 @@ function applyProjectFilters() {
 
   tbody.innerHTML = list.map(p => {
     const st = (p.status || '').toLowerCase();
-    let statusBadge = `<span class="badge badge-active"><i class="fas fa-check-circle"></i> Active</span>`;
-    if (st === 'review') {
-      statusBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d;"><i class="fas fa-clock"></i> Review</span>`;
-    } else if (st === 'closed') {
-      statusBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;"><i class="fas fa-archive"></i> Closed</span>`;
-    }
-
     const fteVal = p.fteCount || 0;
     const consVal = p.consultantCount || 0;
     const totalVal = p.totalHeadcount || (fteVal + consVal);
@@ -2420,7 +2522,6 @@ function applyProjectFilters() {
       <tr>
         <td><strong>${escapeHTML(p.account)}</strong></td>
         <td><span class="project-pill"><i class="fas fa-folder text-primary"></i> ${escapeHTML(p.projectName)}</span></td>
-        <td>${statusBadge}</td>
         <td>${contractType}</td>
         <td>${datesStr}</td>
         <td><span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:600;" title="${fteVal} FTEs, ${consVal} Consultants">${totalVal} (${fteVal}F / ${consVal}C)</span></td>
@@ -2512,6 +2613,7 @@ function openAddProjectModal() {
   setV('reviewProjValueAdd', '');
   setV('reviewProjRemarks', '');
 
+  setModalDirty('projectReviewModal', false);
   modal.classList.add('active');
   document.getElementById('reviewProjAccountInput')?.focus();
 }
@@ -2571,11 +2673,14 @@ function openProjectReviewModal(projId) {
   setV('reviewProjValueAdd', p.valueAdd || '');
   setV('reviewProjRemarks', p.notes || p.remarks || '');
 
+  setModalDirty('projectReviewModal', false);
   modal.classList.add('active');
   document.getElementById('reviewProjAccountInput')?.focus();
 }
 
-function closeProjectReviewModal() {
+function closeProjectReviewModal(force = false) {
+  if (!force && !canCloseModalSafely('projectReviewModal')) return;
+  setModalDirty('projectReviewModal', false);
   const modal = document.getElementById('projectReviewModal');
   if (modal) modal.classList.remove('active', 'open');
   state.reviewingProjId = null;
@@ -2648,7 +2753,7 @@ async function handleProjectReviewSubmit(event) {
       }
     }
 
-    closeProjectReviewModal();
+    closeProjectReviewModal(true);
     showToast(
       isNew
         ? `Added "${data.project.projectName}" under ${data.project.account}!`
@@ -3748,12 +3853,16 @@ function openNotesDrawer() {
   if (sidebarEd && drawerEd && sidebarEd.innerHTML) {
     drawerEd.innerHTML = sidebarEd.innerHTML;
   }
+  const sidebarSync = document.getElementById('sidebarNotesSync');
+  setModalDirty('notesDrawerModal', !!(sidebarSync && sidebarSync.classList.contains('dirty')));
   if (drawerEd) {
     drawerEd.focus();
   }
 }
 
-function closeNotesDrawer() {
+function closeNotesDrawer(force = false) {
+  if (!force && !canCloseModalSafely('notesDrawerModal')) return;
+  setModalDirty('notesDrawerModal', false);
   const modal = document.getElementById('notesDrawerModal');
   if (modal) modal.classList.remove('active', 'open');
 
@@ -3762,12 +3871,6 @@ function closeNotesDrawer() {
   const drawerEd = document.getElementById('dashboardNotesEditor');
   if (sidebarEd && drawerEd && drawerEd.innerHTML) {
     sidebarEd.innerHTML = drawerEd.innerHTML;
-  }
-}
-
-function handleNotesModalBackdrop(event) {
-  if (event.target.id === 'notesDrawerModal') {
-    closeNotesDrawer();
   }
 }
 
@@ -3835,6 +3938,7 @@ function setNotesSyncStatus(isSynced, isSaving = false) {
       sidebarSync.className = 'sidebar-notes-sync-badge saving';
     }
   } else if (isSynced) {
+    setModalDirty('notesDrawerModal', false);
     if (statusBadge) {
       statusBadge.innerHTML = `<i class="fas fa-check-circle"></i> Synced`;
       statusBadge.className = 'notes-status-badge';
@@ -3844,6 +3948,9 @@ function setNotesSyncStatus(isSynced, isSaving = false) {
       sidebarSync.className = 'sidebar-notes-sync-badge';
     }
   } else {
+    if (document.getElementById('notesDrawerModal')?.classList.contains('active')) {
+      setModalDirty('notesDrawerModal', true);
+    }
     if (statusBadge) {
       statusBadge.innerHTML = `<i class="fas fa-pen"></i> Unsaved changes`;
       statusBadge.className = 'notes-status-badge dirty';
@@ -4035,10 +4142,13 @@ function openHiringTableModal() {
 
   renderHiringExcelGrid();
   renderHiringCandidateGrid();
+  setModalDirty('hiringTableModal', false);
   modal.classList.add('active');
 }
 
-function closeHiringTableModal() {
+function closeHiringTableModal(force = false) {
+  if (!force && !canCloseModalSafely('hiringTableModal')) return;
+  setModalDirty('hiringTableModal', false);
   const modal = document.getElementById('hiringTableModal');
   if (modal) modal.classList.remove('active', 'open');
 }
@@ -4046,6 +4156,45 @@ function closeHiringTableModal() {
 function addHiringTableRowFromButton() {
   openHiringTableModal();
   addHiringTableRow();
+}
+
+function addHiringTableRow() {
+  const tbody = document.getElementById('hiringRequisitionsTableBody');
+  if (!tbody) return;
+  const emptyRow = tbody.querySelector('td[colspan="19"]');
+  if (emptyRow) tbody.innerHTML = '';
+
+  const currentCount = tbody.querySelectorAll('tr.hiring-req-row').length;
+  const newReq = {
+    id: `REQ-${String(currentCount + 1).padStart(3, '0')}`,
+    role: 'New Requisition Role',
+    hiringManager: 'Rajesh Vedula',
+    reqOpenDate: new Date().toISOString().split('T')[0],
+    positions: 1,
+    submissions: 0,
+    l1: { scheduled: 0, selects: 0, yetToSchedule: 0, hold: 0 },
+    l2: { scheduled: 0, selects: 0, hold: 0 },
+    l3: { scheduled: 0, selects: 0, hold: 0 },
+    outcomes: { offered: 0, dropouts: 0, joined: 0 }
+  };
+
+  const temp = document.createElement('tbody');
+  temp.innerHTML = buildRequisitionRowHtml(newReq, currentCount);
+  tbody.appendChild(temp.firstElementChild);
+  setModalDirty('hiringTableModal', true);
+
+  const input = tbody.querySelector(`tr[data-index="${currentCount}"] .req-role-input`);
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function deleteRequisitionRow(btn) {
+  const row = btn.closest('tr');
+  if (!row) return;
+  row.remove();
+  setModalDirty('hiringTableModal', true);
 }
 
 function renderHiringExcelGrid() {
@@ -4203,6 +4352,7 @@ function addCandidateRow() {
   const temp = document.createElement('tbody');
   temp.innerHTML = buildCandidateRowHtml(newCand, currentCount);
   tbody.appendChild(temp.firstElementChild);
+  setModalDirty('hiringTableModal', true);
 
   const input = tbody.querySelector(`tr[data-index="${currentCount}"] .cand-name-input`);
   if (input) {
@@ -4215,6 +4365,7 @@ function deleteCandidateRow(btn) {
   const row = btn.closest('tr');
   if (!row) return;
   row.remove();
+  setModalDirty('hiringTableModal', true);
 }
 
 function openAddCandidatePrompt() {
@@ -4348,7 +4499,7 @@ async function saveHiringTableChanges() {
     const data = await res.json();
     state.hiring = data.hiring;
 
-    closeHiringTableModal();
+    closeHiringTableModal(true);
     updateNavCounters();
     renderHiringPipeline();
     await updateAuditBadgeCount();
