@@ -3554,14 +3554,32 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
   l2List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
   l3List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
 
-  const renderBucketCol = (title, iconClass, colorStyle, list, cardClass, emptyText) => `
+  const calcSubCols = (len, otherMax) => {
+    if (len >= 6 && otherMax <= 3) return 3;
+    if (len >= 7) return 3;
+    if (len >= 2) return 2;
+    return 1;
+  };
+
+  const joinedCols = calcSubCols(joinedList.length, offeredList.length);
+  const offeredCols = calcSubCols(offeredList.length, joinedList.length);
+
+  const l1MaxOther = Math.max(l2List.length, l3List.length);
+  const l2MaxOther = Math.max(l1List.length, l3List.length);
+  const l3MaxOther = Math.max(l1List.length, l2List.length);
+
+  const l1Cols = calcSubCols(l1List.length, l1MaxOther);
+  const l2Cols = calcSubCols(l2List.length, l2MaxOther);
+  const l3Cols = calcSubCols(l3List.length, l3MaxOther);
+
+  const renderBucketCol = (title, iconClass, colorStyle, list, cardClass, emptyText, subCols) => `
     <div class="candidate-bucket-col">
       <div class="candidate-group-header">
         <span class="candidate-group-title" style="color: ${colorStyle};">
           <i class="${iconClass}"></i> ${title} (${list.length})
         </span>
       </div>
-      <div class="candidate-bucket-list">
+      <div class="candidate-bucket-list ${list.length > 0 ? `subcols-${subCols}` : 'subcols-1'}">
         ${list.length > 0
           ? list.map(c => renderCandidateCardItem(c, cardClass)).join('')
           : `<div class="candidate-bucket-empty">${emptyText}</div>`}
@@ -3570,14 +3588,14 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
   `;
 
   container.innerHTML = `
-    <div class="candidate-columns-row cols-2">
-      ${renderBucketCol('Onboarded &amp; Joined', 'fas fa-check-circle', 'var(--success)', joinedList, 'card-joined', 'No onboarded joinings yet')}
-      ${renderBucketCol('Offered / Yet to Offer', 'fas fa-envelope-open-text', '#b45309', offeredList, 'card-offered', 'No offer or pipeline updates')}
+    <div class="candidate-columns-row cols-2" style="grid-template-columns: ${joinedCols}fr ${offeredCols}fr;">
+      ${renderBucketCol('Onboarded &amp; Joined', 'fas fa-check-circle', 'var(--success)', joinedList, 'card-joined', 'No onboarded joinings yet', joinedCols)}
+      ${renderBucketCol('Offered / Yet to Offer', 'fas fa-envelope-open-text', '#b45309', offeredList, 'card-offered', 'No offer or pipeline updates', offeredCols)}
     </div>
-    <div class="candidate-columns-row cols-3">
-      ${renderBucketCol('L1 Schedule', 'fas fa-calendar-day', '#2563eb', l1List, 'card-l1', 'No L1 interviews scheduled')}
-      ${renderBucketCol('L2 Schedule', 'fas fa-calendar-check', '#0284c7', l2List, 'card-l2', 'No L2 interviews scheduled')}
-      ${renderBucketCol('L3 Schedule', 'fas fa-award', '#7c3aed', l3List, 'card-l3', 'No L3 interviews scheduled')}
+    <div class="candidate-columns-row cols-3" style="grid-template-columns: ${l1Cols}fr ${l2Cols}fr ${l3Cols}fr;">
+      ${renderBucketCol('L1 Schedule', 'fas fa-calendar-day', '#2563eb', l1List, 'card-l1', 'No L1 interviews scheduled', l1Cols)}
+      ${renderBucketCol('L2 Schedule', 'fas fa-calendar-check', '#0284c7', l2List, 'card-l2', 'No L2 interviews scheduled', l2Cols)}
+      ${renderBucketCol('L3 Schedule', 'fas fa-award', '#7c3aed', l3List, 'card-l3', 'No L3 interviews scheduled', l3Cols)}
     </div>
   `;
 }
