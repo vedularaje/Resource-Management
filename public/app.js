@@ -3666,6 +3666,9 @@ async function loadDashboardNotes() {
     }
 
     if (sidebarEd) {
+      sidebarEd.addEventListener('focus', () => {
+        try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
+      });
       sidebarEd.addEventListener('input', () => {
         if (drawerEd && drawerEd !== document.activeElement) {
           drawerEd.innerHTML = sidebarEd.innerHTML;
