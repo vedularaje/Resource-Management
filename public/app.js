@@ -3496,65 +3496,90 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
     return;
   }
 
-  // Separate into 3 clean rows:
-  // 1. Joined candidates (First row)
-  // 2. Scheduled candidates (Second row)
-  // 3. Other status / pipeline updates (Third row)
-  const joinedList = candidates.filter(c => c.category === 'joined' || (!c.category && (c.stage || '').toLowerCase().includes('joined')));
-  const scheduledList = candidates.filter(c => c.category === 'scheduled' || (!c.category && (c.stage || '').toLowerCase().includes('sched') && !(c.stage || '').toLowerCase().includes('pending') && !(c.stage || '').toLowerCase().includes('yet')));
-  const otherList = candidates.filter(c => !joinedList.includes(c) && !scheduledList.includes(c));
+  // Sort into 2-row bucket layout:
+  // Row 1 (2 cols): "Onboarded & Joined" | "Offered / Yet to Offer"
+  // Row 2 (3 cols): "L1 Schedule" | "L2 Schedule" | "L3 Schedule"
+  const joinedList = [];
+  const offeredList = [];
+  const l1List = [];
+  const l2List = [];
+  const l3List = [];
 
-  let html = '';
+  candidates.forEach(c => {
+    const st = (c.stage || '').toLowerCase().trim();
+    if (!st.includes('yet to join') && st.includes('joined')) {
+      joinedList.push(c);
+    } else if (
+      st.includes('yet to offer') ||
+      st.includes('yet to join') ||
+      st.includes('offer') ||
+      st.includes('final select') ||
+      st.includes('drop') ||
+      st.includes('declined') ||
+      st.includes('unresponsive') ||
+      st.includes('withdrawn') ||
+      st.includes('hold') ||
+      st.includes('screening')
+    ) {
+      offeredList.push(c);
+    } else if (st.includes('l3')) {
+      l3List.push(c);
+    } else if (st.includes('l2')) {
+      l2List.push(c);
+    } else if (st.includes('l1')) {
+      l1List.push(c);
+    } else {
+      offeredList.push(c);
+    }
+  });
 
-  // ROW 1: Joined Candidates
-  if (joinedList.length > 0) {
-    html += `
-      <div class="candidate-group-row">
-        <div class="candidate-group-header">
-          <span class="candidate-group-title" style="color: var(--success);">
-            <i class="fas fa-check-circle"></i> Onboarded &amp; Joined (${joinedList.length})
-          </span>
-        </div>
-        <div class="candidate-cards-subgrid">
-          ${joinedList.map(c => renderCandidateCardItem(c, 'card-joined')).join('')}
-        </div>
+  // Sort within each bucket cleanly
+  const offeredPriority = c => {
+    const st = (c.stage || '').toLowerCase();
+    if (st === 'offered' || st.includes('yet to join')) return 1;
+    if (st.includes('yet to offer') || st.includes('offer pending')) return 2;
+    if (st.includes('hold') || st.includes('screening')) return 3;
+    return 4;
+  };
+  const schedPriority = c => {
+    const st = (c.stage || '').toLowerCase();
+    if (st.includes('yet') || st.includes('pending')) return 3;
+    if (st.includes('awaiting') || st.includes('conducted')) return 2;
+    return 1;
+  };
+
+  joinedList.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  offeredList.sort((a, b) => offeredPriority(a) - offeredPriority(b) || (a.name || '').localeCompare(b.name || ''));
+  l1List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
+  l2List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
+  l3List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
+
+  const renderBucketCol = (title, iconClass, colorStyle, list, cardClass, emptyText) => `
+    <div class="candidate-bucket-col">
+      <div class="candidate-group-header">
+        <span class="candidate-group-title" style="color: ${colorStyle};">
+          <i class="${iconClass}"></i> ${title} (${list.length})
+        </span>
       </div>
-    `;
-  }
-
-  // ROW 2: Scheduled Interviews
-  if (scheduledList.length > 0) {
-    html += `
-      <div class="candidate-group-row">
-        <div class="candidate-group-header">
-          <span class="candidate-group-title" style="color: var(--accent);">
-            <i class="fas fa-calendar-check"></i> Scheduled Interviews (${scheduledList.length})
-          </span>
-        </div>
-        <div class="candidate-cards-subgrid">
-          ${scheduledList.map(c => renderCandidateCardItem(c, 'card-scheduled')).join('')}
-        </div>
+      <div class="candidate-bucket-list">
+        ${list.length > 0
+          ? list.map(c => renderCandidateCardItem(c, cardClass)).join('')
+          : `<div class="candidate-bucket-empty">${emptyText}</div>`}
       </div>
-    `;
-  }
+    </div>
+  `;
 
-  // ROW 3: Pipeline & Other Status Updates
-  if (otherList.length > 0) {
-    html += `
-      <div class="candidate-group-row">
-        <div class="candidate-group-header">
-          <span class="candidate-group-title" style="color: var(--neutral-600);">
-            <i class="fas fa-clipboard-list"></i> Pipeline, Offers &amp; Status Notes (${otherList.length})
-          </span>
-        </div>
-        <div class="candidate-cards-subgrid">
-          ${otherList.map(c => renderCandidateCardItem(c, 'card-other')).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  container.innerHTML = html;
+  container.innerHTML = `
+    <div class="candidate-columns-row cols-2">
+      ${renderBucketCol('Onboarded &amp; Joined', 'fas fa-check-circle', 'var(--success)', joinedList, 'card-joined', 'No onboarded joinings yet')}
+      ${renderBucketCol('Offered / Yet to Offer', 'fas fa-envelope-open-text', '#b45309', offeredList, 'card-offered', 'No offer or pipeline updates')}
+    </div>
+    <div class="candidate-columns-row cols-3">
+      ${renderBucketCol('L1 Schedule', 'fas fa-calendar-day', '#2563eb', l1List, 'card-l1', 'No L1 interviews scheduled')}
+      ${renderBucketCol('L2 Schedule', 'fas fa-calendar-check', '#0284c7', l2List, 'card-l2', 'No L2 interviews scheduled')}
+      ${renderBucketCol('L3 Schedule', 'fas fa-award', '#7c3aed', l3List, 'card-l3', 'No L3 interviews scheduled')}
+    </div>
+  `;
 }
 
 function renderCandidateCardItem(c, typeClass) {
@@ -4410,7 +4435,9 @@ function buildCandidateRowHtml(c, idx) {
   const baseStatusOptions = [
     'Joined',
     'Joined (C2H)',
+    'Yet to Join',
     'Offered',
+    'Yet to Offer',
     'Final Select (Offer Pending)',
     'Final Select (Withdrawn)',
     'L1 Scheduled',
@@ -4527,11 +4554,15 @@ async function saveHiringTableChanges() {
 
       let badge = 'badge-delivery';
       let category = 'other';
-      if (lowerStage.includes('joined')) {
+      if (!lowerStage.includes('yet to join') && lowerStage.includes('joined')) {
         badge = 'badge-active';
         category = 'joined';
-      } else if (lowerStage.includes('offered')) {
+      } else if (lowerStage.includes('yet to offer') || lowerStage.includes('yet to join') || lowerStage.includes('offered') || lowerStage.includes('offer pending')) {
         badge = 'badge-warning';
+        category = 'offered';
+      } else if (lowerStage.includes('drop') || lowerStage.includes('withdrawn') || lowerStage.includes('declined')) {
+        badge = 'badge-danger';
+        category = 'offered';
       } else if (lowerStage.includes('sched') && !lowerStage.includes('pending') && !lowerStage.includes('yet')) {
         badge = 'badge-info';
         category = 'scheduled';
