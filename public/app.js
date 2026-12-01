@@ -3496,9 +3496,10 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
     return;
   }
 
-  // Sort into 2-row bucket layout:
-  // Row 1 (2 cols): "Onboarded & Joined" | "Offered / Yet to Offer"
-  // Row 2 (3 cols): "L1 Schedule" | "L2 Schedule" | "L3 Schedule"
+  // Sort strictly into 2-row bucket layout:
+  // Row 1 Col 1: ONLY Joined / Yet to Join
+  // Row 1 Col 2: ONLY Offered / Yet to Offer
+  // Row 2 Cols 1-3: ONLY Scheduled L1 / L2 / L3 interviews (nothing else)
   const joinedList = [];
   const offeredList = [];
   const l1List = [];
@@ -3507,53 +3508,35 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
 
   candidates.forEach(c => {
     const st = (c.stage || '').toLowerCase().trim();
-    if (!st.includes('yet to join') && st.includes('joined')) {
+    if (st.includes('joined') || st.includes('yet to join')) {
       joinedList.push(c);
     } else if (
+      st === 'offered' ||
       st.includes('yet to offer') ||
-      st.includes('yet to join') ||
-      st.includes('offer') ||
-      st.includes('final select') ||
-      st.includes('drop') ||
-      st.includes('declined') ||
-      st.includes('unresponsive') ||
-      st.includes('withdrawn') ||
-      st.includes('hold') ||
-      st.includes('screening') ||
-      st.includes('no show')
+      st.includes('offer pending')
     ) {
       offeredList.push(c);
-    } else if (st.includes('l3')) {
-      l3List.push(c);
-    } else if (st.includes('l2')) {
-      l2List.push(c);
-    } else if (st.includes('l1')) {
-      l1List.push(c);
-    } else {
-      offeredList.push(c);
+    } else if (st.includes('sched') && !st.includes('yet') && !st.includes('pending')) {
+      if (st.includes('l3')) l3List.push(c);
+      else if (st.includes('l2')) l2List.push(c);
+      else if (st.includes('l1')) l1List.push(c);
     }
   });
 
-  // Sort within each bucket cleanly
-  const offeredPriority = c => {
-    const st = (c.stage || '').toLowerCase();
-    if (st === 'offered' || st.includes('yet to join')) return 1;
-    if (st.includes('yet to offer') || st.includes('offer pending')) return 2;
-    if (st.includes('hold') || st.includes('screening')) return 3;
-    return 4;
-  };
-  const schedPriority = c => {
-    const st = (c.stage || '').toLowerCase();
-    if (st.includes('yet') || st.includes('pending')) return 3;
-    if (st.includes('awaiting') || st.includes('conducted')) return 2;
-    return 1;
-  };
+  const displayedCount = joinedList.length + offeredList.length + l1List.length + l2List.length + l3List.length;
+  if (countBadge) {
+    countBadge.textContent = `${displayedCount} Candidate${displayedCount === 1 ? '' : 's'}`;
+  }
 
-  joinedList.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  // Sort within each bucket cleanly
+  const joinedPriority = c => ((c.stage || '').toLowerCase().includes('yet to join') ? 2 : 1);
+  const offeredPriority = c => ((c.stage || '').toLowerCase() === 'offered' ? 1 : 2);
+
+  joinedList.sort((a, b) => joinedPriority(a) - joinedPriority(b) || (a.name || '').localeCompare(b.name || ''));
   offeredList.sort((a, b) => offeredPriority(a) - offeredPriority(b) || (a.name || '').localeCompare(b.name || ''));
-  l1List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
-  l2List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
-  l3List.sort((a, b) => schedPriority(a) - schedPriority(b) || (a.name || '').localeCompare(b.name || ''));
+  l1List.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  l2List.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  l3List.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
   const calcSubCols = (len, otherMax) => {
     if (len >= 6 && otherMax <= 3) return 3;
@@ -4577,15 +4560,15 @@ async function saveHiringTableChanges() {
 
       let badge = 'badge-delivery';
       let category = 'other';
-      if (!lowerStage.includes('yet to join') && lowerStage.includes('joined')) {
-        badge = 'badge-active';
+      if (lowerStage.includes('joined') || lowerStage.includes('yet to join')) {
+        badge = lowerStage.includes('yet to join') ? 'badge-info' : 'badge-active';
         category = 'joined';
-      } else if (lowerStage.includes('yet to offer') || lowerStage.includes('yet to join') || lowerStage.includes('offered') || lowerStage.includes('offer pending')) {
+      } else if (lowerStage === 'offered' || lowerStage.includes('yet to offer') || lowerStage.includes('offer pending')) {
         badge = 'badge-warning';
         category = 'offered';
       } else if (lowerStage.includes('drop') || lowerStage.includes('withdrawn') || lowerStage.includes('declined') || lowerStage.includes('no show')) {
         badge = 'badge-danger';
-        category = 'offered';
+        category = 'other';
       } else if (lowerStage.includes('sched') && !lowerStage.includes('pending') && !lowerStage.includes('yet')) {
         badge = 'badge-info';
         category = 'scheduled';
