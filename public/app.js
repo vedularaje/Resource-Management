@@ -3724,19 +3724,24 @@ function execNoteCmd(cmd, val = null) {
   if (sidebarEd) sidebarEd.innerHTML = editor.innerHTML;
 }
 
+function buildNotePillHtml(type) {
+  const pillMap = {
+    action: { cls: 'pill-action', icon: 'fa-tasks', label: 'ACTION ITEM', title: 'Action Item' },
+    decision: { cls: 'pill-decision', icon: 'fa-check-double', label: 'DECISION', title: 'Decision' },
+    priority: { cls: 'pill-priority', icon: 'fa-exclamation-triangle', label: 'HIGH PRIORITY', title: 'High Priority' }
+  };
+  const cfg = pillMap[type];
+  if (!cfg) return '';
+  return `&nbsp;<span class="note-pill ${cfg.cls}" contenteditable="false" title="${cfg.title}"><i class="fas ${cfg.icon}"></i> ${cfg.label}</span>&nbsp;`;
+}
+
 function insertNotePill(type) {
   const editor = document.getElementById('dashboardNotesEditor');
   if (!editor) return;
   editor.focus();
 
-  let html = '';
-  if (type === 'action') {
-    html = `&nbsp;<span class="note-pill pill-action"><i class="fas fa-tasks"></i> ACTION ITEM</span>&nbsp;`;
-  } else if (type === 'decision') {
-    html = `&nbsp;<span class="note-pill pill-decision"><i class="fas fa-check-double"></i> DECISION</span>&nbsp;`;
-  } else if (type === 'priority') {
-    html = `&nbsp;<span class="note-pill pill-priority"><i class="fas fa-exclamation-triangle"></i> HIGH PRIORITY</span>&nbsp;`;
-  }
+  const html = buildNotePillHtml(type);
+  if (!html) return;
 
   insertHtmlAtCursor(html);
   setNotesSyncStatus(false);
@@ -3750,14 +3755,8 @@ function insertSidebarNotePill(type) {
   if (!editor) return;
   editor.focus();
 
-  let html = '';
-  if (type === 'action') {
-    html = `&nbsp;<span class="note-pill pill-action"><i class="fas fa-tasks"></i> ACTION ITEM</span>&nbsp;`;
-  } else if (type === 'decision') {
-    html = `&nbsp;<span class="note-pill pill-decision"><i class="fas fa-check-double"></i> DECISION</span>&nbsp;`;
-  } else if (type === 'priority') {
-    html = `&nbsp;<span class="note-pill pill-priority"><i class="fas fa-exclamation-triangle"></i> HIGH PRIORITY</span>&nbsp;`;
-  }
+  const html = buildNotePillHtml(type);
+  if (!html) return;
 
   insertHtmlAtTarget(editor, html);
   setNotesSyncStatus(false);
