@@ -2,13 +2,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
-const { normalizeEmployeeAllocations, filterEngineers, computeDashboardStats } = require('./stats-helper');
+const XLSX = require('xlsx');
+const { isLeadership, normalizeEmployeeAllocations, filterEngineers, computeDashboardStats } = require('./stats-helper');
 
 const PORT = 3000;
 const DATA_FILE = path.join(__dirname, 'data', 'app-data.json');
 const AUDIT_FILE = path.join(__dirname, 'data', 'audit-log.json');
 const NOTES_FILE = path.join(__dirname, 'data', 'dashboard-notes.json');
 const HIRING_FILE = path.join(__dirname, 'data', 'hiring-pipeline.json');
+const TIMESHEETS_FILE = path.join(__dirname, 'data', 'timesheets.json');
 
 function loadAuditLogs() {
   if (!fs.existsSync(AUDIT_FILE)) return [];
@@ -250,6 +252,314 @@ function resolveEmployeeAllocationsPayload(body, existing = null) {
     account: summaryAccount,
     projectAssignment: summaryProject,
     billingStatus: summaryBilling
+  };
+}
+
+function formatPeriodLabel(periodStr) {
+  const m = String(periodStr || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return periodStr || 'Current Period';
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const idx = parseInt(m[2], 10) - 1;
+  return `${monthNames[idx] || m[2]} ${m[1]}`;
+}
+
+function getDefaultPeriodId() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function loadTimesheets() {
+  const defId = getDefaultPeriodId();
+  if (!fs.existsSync(TIMESHEETS_FILE)) {
+    const initial = {
+      periods: [
+        {
+          period: defId,
+          label: formatPeriodLabel(defId),
+          standardHours: 168,
+          entries: []
+        }
+      ],
+      lastUpdated: new Date().toISOString()
+    };
+    fs.writeFileSync(TIMESHEETS_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(TIMESHEETS_FILE, 'utf-8'));
+    if (!Array.isArray(parsed.periods) || parsed.periods.length === 0) {
+      parsed.periods = [{
+        period: defId,
+        label: formatPeriodLabel(defId),
+        standardHours: 168,
+        entries: []
+      }];
+    }
+    return parsed;
+  } catch {
+    return {
+      periods: [{
+        period: defId,
+        label: formatPeriodLabel(defId),
+        standardHours: 168,
+        entries: []
+      }],
+      lastUpdated: new Date().toISOString()
+    };
+  }
+}
+
+function saveTimesheets(tsData) {
+  tsData.lastUpdated = new Date().toISOString();
+  fs.writeFileSync(TIMESHEETS_FILE, JSON.stringify(tsData, null, 2), 'utf-8');
+}
+
+function normalizeTsProjKey(projName) {
+  const p = String(projName || '').replace(/\r?\n/g, ' ').trim().toLowerCase();
+  if (!p || p.includes('bench') || p === 'unassigned') return 'bench / unassigned';
+  if (p === 'cynergy' || p === 'cynegry') return 'cynegry';
+  if (p === 'canada life' || p === 'canadalife') return 'canadalife';
+  if (p === 'manulife' || p === 'manulife - ga') return 'manulife - ga';
+  return p;
+}
+
+function computeTimesheetReconciliation(employees, periodObj) {
+  const standardHours = Math.max(1, Number(periodObj?.standardHours) || 168);
+  const entries = Array.isArray(periodObj?.entries) ? periodObj.entries : [];
+
+  const deliveryEmps = (employees || []).filter(e => e.isActive && e.isEngineering && !isLeadership(e));
+  const empById = new Map();
+  deliveryEmps.forEach(e => empById.set(String(e.employeeId || '').trim().toLowerCase(), e));
+
+  // Group timesheet entries per employee & normalized project
+  const entriesByEmp = new Map();
+  entries.forEach(ent => {
+    const empKey = String(ent.employeeId || '').trim().toLowerCase();
+    if (!empKey) return;
+    if (!entriesByEmp.has(empKey)) {
+      entriesByEmp.set(empKey, { ptoHours: 0, byProj: new Map(), rawList: [] });
+    }
+    const bucket = entriesByEmp.get(empKey);
+    const pto = Math.max(0, roundCapPct(Number(ent.ptoHours) || 0));
+    const billable = Math.max(0, roundCapPct(Number(ent.billableHours) || 0));
+    const nonBillable = Math.max(0, roundCapPct(Number(ent.nonBillableHours) || 0));
+    bucket.ptoHours = roundCapPct(bucket.ptoHours + pto);
+    bucket.rawList.push(ent);
+
+    const pKey = normalizeTsProjKey(ent.projectAssignment || ent.account);
+    if (!bucket.byProj.has(pKey)) {
+      bucket.byProj.set(pKey, {
+        account: (ent.account || '').trim() || 'Unmapped',
+        projectAssignment: (ent.projectAssignment || ent.account || 'Unmapped').trim(),
+        billableHours: 0,
+        nonBillableHours: 0,
+        ptoHours: 0,
+        notes: [],
+        entryIds: []
+      });
+    }
+    const projAgg = bucket.byProj.get(pKey);
+    projAgg.billableHours = roundCapPct(projAgg.billableHours + billable);
+    projAgg.nonBillableHours = roundCapPct(projAgg.nonBillableHours + nonBillable);
+    projAgg.ptoHours = roundCapPct(projAgg.ptoHours + pto);
+    if (ent.notes) projAgg.notes.push(String(ent.notes).trim());
+    if (ent.id) projAgg.entryIds.push(ent.id);
+  });
+
+  const rows = [];
+  let plannedBilledHours = 0;
+  let plannedMappedHours = 0;
+  let actualBillableHours = 0;
+  let actualNonBillableHours = 0;
+  let totalPtoHours = 0;
+
+  const exceptionCounts = {
+    totalRows: 0,
+    matched: 0,
+    overAllocated: 0,
+    underUtilized: 0,
+    unmapped: 0,
+    missing: 0,
+    leave: 0
+  };
+
+  deliveryEmps.forEach(emp => {
+    const empKey = String(emp.employeeId || '').trim().toLowerCase();
+    const tsBucket = entriesByEmp.get(empKey) || { ptoHours: 0, byProj: new Map(), rawList: [] };
+    const empPto = tsBucket.ptoHours;
+    const effectiveAvailHours = Math.max(0, roundCapPct(standardHours - empPto));
+    totalPtoHours = roundCapPct(totalPtoHours + empPto);
+
+    const matchedProjKeys = new Set();
+    const plannedAllocs = normalizeEmployeeAllocations(emp);
+
+    plannedAllocs.forEach(alloc => {
+      const pKey = normalizeTsProjKey(alloc.projectAssignment);
+      matchedProjKeys.add(pKey);
+      const logged = tsBucket.byProj.get(pKey);
+
+      const loggedBill = logged ? logged.billableHours : 0;
+      const loggedNonBill = logged ? logged.nonBillableHours : 0;
+      const rowPto = logged ? logged.ptoHours : 0;
+      const loggedTotal = roundCapPct(loggedBill + loggedNonBill);
+      const plannedHours = roundCapPct(effectiveAvailHours * (alloc.allocationPct / 100));
+      const actualPct = effectiveAvailHours > 0 ? roundCapPct((loggedTotal / effectiveAvailHours) * 100) : 0;
+      const varianceHours = roundCapPct(loggedTotal - plannedHours);
+      const variancePct = roundCapPct(actualPct - alloc.allocationPct);
+
+      if ((alloc.billingStatus || '').toLowerCase() === 'billed') {
+        plannedBilledHours = roundCapPct(plannedBilledHours + plannedHours);
+      } else if ((alloc.billingStatus || '').toLowerCase() === 'mapped') {
+        plannedMappedHours = roundCapPct(plannedMappedHours + plannedHours);
+      }
+      actualBillableHours = roundCapPct(actualBillableHours + loggedBill);
+      actualNonBillableHours = roundCapPct(actualNonBillableHours + loggedNonBill);
+
+      let reconcileStatus = 'Matched';
+      if (effectiveAvailHours === 0) {
+        reconcileStatus = 'Full Leave / PTO';
+        exceptionCounts.leave++;
+      } else if (loggedTotal === 0) {
+        reconcileStatus = 'Missing Timesheet';
+        exceptionCounts.missing++;
+      } else if (variancePct > 10) {
+        reconcileStatus = 'Over-Allocated';
+        exceptionCounts.overAllocated++;
+      } else if (variancePct < -10) {
+        reconcileStatus = 'Under-Utilized';
+        exceptionCounts.underUtilized++;
+      } else {
+        exceptionCounts.matched++;
+      }
+
+      exceptionCounts.totalRows++;
+      rows.push({
+        employeeId: emp.employeeId,
+        fullName: emp.fullName,
+        practiceShort: emp.practiceShort,
+        location: emp.location,
+        account: alloc.account,
+        projectAssignment: alloc.projectAssignment,
+        billingStatus: alloc.billingStatus,
+        plannedPct: alloc.allocationPct,
+        plannedHours,
+        effectiveAvailHours,
+        loggedBillableHours: loggedBill,
+        loggedNonBillableHours: loggedNonBill,
+        loggedTotalHours: loggedTotal,
+        ptoHours: rowPto,
+        actualPct,
+        varianceHours,
+        variancePct,
+        reconcileStatus,
+        notes: logged ? [...new Set(logged.notes)].join('; ') : '',
+        entryIds: logged ? logged.entryIds : [],
+        isUnmapped: false
+      });
+    });
+
+    // Any logged projects not in planned allocations -> Unmapped Project exception
+    tsBucket.byProj.forEach((logged, pKey) => {
+      if (matchedProjKeys.has(pKey)) return;
+      const loggedTotal = roundCapPct(logged.billableHours + logged.nonBillableHours);
+      if (loggedTotal <= 0 && logged.ptoHours <= 0) return;
+
+      actualBillableHours = roundCapPct(actualBillableHours + logged.billableHours);
+      actualNonBillableHours = roundCapPct(actualNonBillableHours + logged.nonBillableHours);
+
+      const actualPct = effectiveAvailHours > 0 ? roundCapPct((loggedTotal / effectiveAvailHours) * 100) : 0;
+      const reconcileStatus = 'Unmapped Project';
+      exceptionCounts.unmapped++;
+      exceptionCounts.totalRows++;
+
+      rows.push({
+        employeeId: emp.employeeId,
+        fullName: emp.fullName,
+        practiceShort: emp.practiceShort,
+        location: emp.location,
+        account: logged.account,
+        projectAssignment: logged.projectAssignment,
+        billingStatus: logged.billableHours > 0 ? 'Billed' : 'Bench',
+        plannedPct: 0,
+        plannedHours: 0,
+        effectiveAvailHours,
+        loggedBillableHours: logged.billableHours,
+        loggedNonBillableHours: logged.nonBillableHours,
+        loggedTotalHours: loggedTotal,
+        ptoHours: logged.ptoHours,
+        actualPct,
+        varianceHours: loggedTotal,
+        variancePct: actualPct,
+        reconcileStatus,
+        notes: [...new Set(logged.notes)].join('; '),
+        entryIds: logged.entryIds,
+        isUnmapped: true
+      });
+    });
+  });
+
+  // Also include entries for IDs not in active delivery pool so nothing disappears silently
+  entriesByEmp.forEach((tsBucket, empKey) => {
+    if (empById.has(empKey)) return;
+    tsBucket.byProj.forEach(logged => {
+      const loggedTotal = roundCapPct(logged.billableHours + logged.nonBillableHours);
+      const firstRaw = tsBucket.rawList[0] || {};
+      actualBillableHours = roundCapPct(actualBillableHours + logged.billableHours);
+      actualNonBillableHours = roundCapPct(actualNonBillableHours + logged.nonBillableHours);
+      totalPtoHours = roundCapPct(totalPtoHours + logged.ptoHours);
+      exceptionCounts.unmapped++;
+      exceptionCounts.totalRows++;
+
+      rows.push({
+        employeeId: firstRaw.employeeId || empKey.toUpperCase(),
+        fullName: firstRaw.employeeName || 'External / Non-Roster',
+        practiceShort: '—',
+        location: '—',
+        account: logged.account,
+        projectAssignment: logged.projectAssignment,
+        billingStatus: logged.billableHours > 0 ? 'Billed' : 'Bench',
+        plannedPct: 0,
+        plannedHours: 0,
+        effectiveAvailHours: standardHours,
+        loggedBillableHours: logged.billableHours,
+        loggedNonBillableHours: logged.nonBillableHours,
+        loggedTotalHours: loggedTotal,
+        ptoHours: logged.ptoHours,
+        actualPct: roundCapPct((loggedTotal / standardHours) * 100),
+        varianceHours: loggedTotal,
+        variancePct: roundCapPct((loggedTotal / standardHours) * 100),
+        reconcileStatus: 'Unmapped Project',
+        notes: [...new Set(logged.notes)].join('; '),
+        entryIds: logged.entryIds,
+        isUnmapped: true
+      });
+    });
+  });
+
+  const realizationPct = plannedBilledHours > 0
+    ? roundCapPct((actualBillableHours / plannedBilledHours) * 100)
+    : 0;
+  const netVarianceHours = roundCapPct(
+    (actualBillableHours + actualNonBillableHours) - (plannedBilledHours + plannedMappedHours)
+  );
+
+  return {
+    period: periodObj.period,
+    label: periodObj.label || formatPeriodLabel(periodObj.period),
+    standardHours,
+    entryCount: entries.length,
+    summary: {
+      plannedBilledHours,
+      plannedMappedHours,
+      actualBillableHours,
+      actualNonBillableHours,
+      totalLoggedHours: roundCapPct(actualBillableHours + actualNonBillableHours),
+      totalPtoHours,
+      realizationPct,
+      netVarianceHours,
+      exceptionCounts
+    },
+    rows
   };
 }
 
@@ -1088,6 +1398,543 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, {
         message: 'Dashboard notes saved successfully',
         notes: notesData
+      });
+    }
+
+    // ================= TIMESHEET & RECONCILIATION API =================
+
+    // GET /api/timesheets - Fetch periods, raw entries & live Planned vs Actual reconciliation
+    if (pathname === '/api/timesheets' && req.method === 'GET') {
+      const data = loadData();
+      const tsData = loadTimesheets();
+      const reqPeriod = (query.period || tsData.periods[0].period || '').trim();
+      let periodObj = tsData.periods.find(p => p.period === reqPeriod);
+      if (!periodObj) {
+        periodObj = tsData.periods[0];
+      }
+
+      const reconciliation = computeTimesheetReconciliation(data.employees || [], periodObj);
+      return sendJSON(res, 200, {
+        periods: tsData.periods.map(p => ({
+          period: p.period,
+          label: p.label || formatPeriodLabel(p.period),
+          standardHours: p.standardHours || 168,
+          entryCount: Array.isArray(p.entries) ? p.entries.length : 0
+        })),
+        activePeriod: {
+          period: periodObj.period,
+          label: periodObj.label || formatPeriodLabel(periodObj.period),
+          standardHours: periodObj.standardHours || 168,
+          entries: periodObj.entries || []
+        },
+        reconciliation,
+        lastUpdated: tsData.lastUpdated
+      });
+    }
+
+    // GET /api/timesheets/template - Download blank or prefilled Excel (.xlsx) or CSV template
+    if (pathname === '/api/timesheets/template' && req.method === 'GET') {
+      const format = (query.format || 'xlsx').toLowerCase() === 'csv' ? 'csv' : 'xlsx';
+      const prefill = query.prefill !== '0';
+      const tsData = loadTimesheets();
+      const periodId = (query.period || tsData.periods[0].period || getDefaultPeriodId()).trim();
+      const data = loadData();
+      const activeEngs = (data.employees || []).filter(e => e.isActive && e.isEngineering && !isLeadership(e));
+
+      let rows = [];
+      if (prefill) {
+        activeEngs.forEach(emp => {
+          normalizeEmployeeAllocations(emp).forEach(alloc => {
+            rows.push({
+              Period: periodId,
+              'Employee ID': emp.employeeId,
+              'Employee Name': emp.fullName,
+              Account: alloc.account,
+              'Project Assignment': alloc.projectAssignment,
+              'Planned %': alloc.allocationPct,
+              'Billing Status': alloc.billingStatus,
+              'Billable Hours': 0,
+              'Non-Billable Hours': 0,
+              'PTO / Holiday Hours': 0,
+              Notes: ''
+            });
+          });
+        });
+      } else {
+        rows = [
+          {
+            Period: periodId,
+            'Employee ID': 'B5G0001',
+            'Employee Name': 'Sample Employee',
+            Account: 'Oregon',
+            'Project Assignment': 'Oregon',
+            'Planned %': 60,
+            'Billing Status': 'Billed',
+            'Billable Hours': 96,
+            'Non-Billable Hours': 0,
+            'PTO / Holiday Hours': 8,
+            Notes: 'Primary SOW project hours'
+          },
+          {
+            Period: periodId,
+            'Employee ID': 'B5G0001',
+            'Employee Name': 'Sample Employee',
+            Account: 'LUWA',
+            'Project Assignment': 'LUWA',
+            'Planned %': 40,
+            'Billing Status': 'Mapped',
+            'Billable Hours': 64,
+            'Non-Billable Hours': 0,
+            'PTO / Holiday Hours': 0,
+            Notes: 'Secondary split project hours'
+          }
+        ];
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 11 }, { wch: 13 }, { wch: 24 }, { wch: 16 }, { wch: 24 },
+        { wch: 11 }, { wch: 15 }, { wch: 15 }, { wch: 18 }, { wch: 19 }, { wch: 28 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Timesheet Upload');
+
+      if (format === 'csv') {
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="b5g-timesheet-template-${prefill ? periodId : 'sample'}.csv"`
+        });
+        return res.end(csv);
+      }
+
+      const guideRows = [
+        { Column: 'Period', Required: 'Recommended', Description: 'Month in YYYY-MM format (e.g. 2026-12). Uses selected period if blank.' },
+        { Column: 'Employee ID', Required: 'Yes', Description: 'Must match Employee ID in portal (e.g. B5G0001, US005).' },
+        { Column: 'Employee Name', Required: 'Reference', Description: 'Optional display name for readability.' },
+        { Column: 'Account', Required: 'Yes', Description: 'Client account name (e.g. PGIM, Cognizant, Oregon, Bench).' },
+        { Column: 'Project Assignment', Required: 'Yes', Description: 'Project name matching assignment (multiple rows allowed per split project).' },
+        { Column: 'Billable Hours', Required: 'Yes', Description: 'Total client-billable hours logged for this project in the period.' },
+        { Column: 'Non-Billable Hours', Required: 'Optional', Description: 'Internal, shadow, or bench hours logged on this project/account.' },
+        { Column: 'PTO / Holiday Hours', Required: 'Optional', Description: 'Approved leave or holiday hours; reduces available baseline before variance check.' },
+        { Column: 'Notes', Required: 'Optional', Description: 'Comments or variance explanation shown in Reconciliation table.' }
+      ];
+      const guideWs = XLSX.utils.json_to_sheet(guideRows);
+      guideWs['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 70 }];
+      XLSX.utils.book_append_sheet(wb, guideWs, 'Instructions & Legend');
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': `attachment; filename="b5g-timesheet-template-${prefill ? periodId : 'sample'}.xlsx"`
+      });
+      return res.end(buf);
+    }
+
+    // GET /api/timesheets/export - Export live Reconciliation Variance Report (.xlsx or .csv)
+    if (pathname === '/api/timesheets/export' && req.method === 'GET') {
+      const format = (query.format || 'xlsx').toLowerCase() === 'csv' ? 'csv' : 'xlsx';
+      const data = loadData();
+      const tsData = loadTimesheets();
+      const reqPeriod = (query.period || tsData.periods[0].period || '').trim();
+      const periodObj = tsData.periods.find(p => p.period === reqPeriod) || tsData.periods[0];
+      const recon = computeTimesheetReconciliation(data.employees || [], periodObj);
+
+      const varianceRows = recon.rows.map(r => ({
+        Period: recon.period,
+        'Employee ID': r.employeeId,
+        'Employee Name': r.fullName,
+        Practice: r.practiceShort,
+        Account: r.account,
+        'Project Assignment': r.projectAssignment,
+        'Billing Status': r.billingStatus,
+        'Planned %': r.plannedPct,
+        'Effective Avail Hrs': r.effectiveAvailHours,
+        'Planned Hrs': r.plannedHours,
+        'Logged Billable Hrs': r.loggedBillableHours,
+        'Logged Non-Billable Hrs': r.loggedNonBillableHours,
+        'PTO / Holiday Hrs': r.ptoHours,
+        'Total Logged Hrs': r.loggedTotalHours,
+        'Actual %': r.actualPct,
+        'Variance Hrs': r.varianceHours,
+        'Variance %': r.variancePct,
+        'Reconciliation Flag': r.reconcileStatus,
+        Notes: r.notes || ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const varWs = XLSX.utils.json_to_sheet(varianceRows);
+      varWs['!cols'] = [
+        { wch: 10 }, { wch: 13 }, { wch: 24 }, { wch: 10 }, { wch: 16 }, { wch: 24 },
+        { wch: 14 }, { wch: 11 }, { wch: 17 }, { wch: 12 }, { wch: 18 }, { wch: 22 },
+        { wch: 17 }, { wch: 16 }, { wch: 11 }, { wch: 13 }, { wch: 12 }, { wch: 20 }, { wch: 30 }
+      ];
+
+      if (format === 'csv') {
+        const csv = XLSX.utils.sheet_to_csv(varWs);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="b5g-reconciliation-${recon.period}.csv"`
+        });
+        return res.end(csv);
+      }
+
+      const kpiSheetRows = [
+        { Metric: 'Period', Value: `${recon.label} (${recon.period})` },
+        { Metric: 'Standard Period Hours', Value: recon.standardHours },
+        { Metric: 'Planned Billable Hours', Value: recon.summary.plannedBilledHours },
+        { Metric: 'Planned Mapped Hours', Value: recon.summary.plannedMappedHours },
+        { Metric: 'Actual Billable Hours', Value: recon.summary.actualBillableHours },
+        { Metric: 'Actual Non-Billable Hours', Value: recon.summary.actualNonBillableHours },
+        { Metric: 'Total PTO / Holiday Hours', Value: recon.summary.totalPtoHours },
+        { Metric: 'Billable Realization %', Value: `${recon.summary.realizationPct}%` },
+        { Metric: 'Net Variance Hours', Value: recon.summary.netVarianceHours },
+        { Metric: 'Matched Rows', Value: recon.summary.exceptionCounts.matched },
+        { Metric: 'Over-Allocated Rows', Value: recon.summary.exceptionCounts.overAllocated },
+        { Metric: 'Under-Utilized Rows', Value: recon.summary.exceptionCounts.underUtilized },
+        { Metric: 'Unmapped Project Rows', Value: recon.summary.exceptionCounts.unmapped },
+        { Metric: 'Missing Timesheet Rows', Value: recon.summary.exceptionCounts.missing }
+      ];
+      const summaryWs = XLSX.utils.json_to_sheet(kpiSheetRows);
+      summaryWs['!cols'] = [{ wch: 30 }, { wch: 24 }];
+
+      XLSX.utils.book_append_sheet(wb, summaryWs, 'KPI Summary');
+      XLSX.utils.book_append_sheet(wb, varWs, 'Reconciliation Variance');
+      const rawWs = XLSX.utils.json_to_sheet(periodObj.entries || []);
+      XLSX.utils.book_append_sheet(wb, rawWs, 'Raw Timesheet Entries');
+
+      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': `attachment; filename="b5g-reconciliation-${recon.period}.xlsx"`
+      });
+      return res.end(buf);
+    }
+
+    // PUT /api/timesheets/period - Create period or update standardHours
+    if (pathname === '/api/timesheets/period' && req.method === 'PUT') {
+      const body = await parseBody(req);
+      const periodId = String(body.period || '').trim();
+      if (!periodId) {
+        return sendJSON(res, 400, { error: 'Period ID (e.g. 2026-12) is required.' });
+      }
+      const standardHours = Math.max(1, roundCapPct(Number(body.standardHours) || 168));
+      const label = (body.label || formatPeriodLabel(periodId)).trim();
+
+      const tsData = loadTimesheets();
+      let periodObj = tsData.periods.find(p => p.period === periodId);
+      if (!periodObj) {
+        periodObj = { period: periodId, label, standardHours, entries: [] };
+        tsData.periods.unshift(periodObj);
+        tsData.periods.sort((a, b) => b.period.localeCompare(a.period));
+      } else {
+        periodObj.standardHours = standardHours;
+        if (body.label) periodObj.label = label;
+      }
+
+      saveTimesheets(tsData);
+      const data = loadData();
+      const reconciliation = computeTimesheetReconciliation(data.employees || [], periodObj);
+      return sendJSON(res, 200, { message: 'Period updated successfully', period: periodObj, reconciliation });
+    }
+
+    // POST /api/timesheets/entry - Add or update manual timesheet entry
+    if (pathname === '/api/timesheets/entry' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const periodId = String(body.period || getDefaultPeriodId()).trim();
+      const employeeId = String(body.employeeId || '').trim();
+      if (!employeeId) {
+        return sendJSON(res, 400, { error: 'Employee ID is required.' });
+      }
+
+      const data = loadData();
+      const emp = (data.employees || []).find(e => e.employeeId.toLowerCase() === employeeId.toLowerCase()) ||
+                  (data.allEmployees || []).find(e => e.employeeId.toLowerCase() === employeeId.toLowerCase());
+
+      const tsData = loadTimesheets();
+      let periodObj = tsData.periods.find(p => p.period === periodId);
+      if (!periodObj) {
+        periodObj = { period: periodId, label: formatPeriodLabel(periodId), standardHours: 168, entries: [] };
+        tsData.periods.unshift(periodObj);
+      }
+
+      const account = String(body.account || 'Bench').trim();
+      const projectAssignment = String(body.projectAssignment || account || 'Bench / Unassigned').trim();
+      const billableHours = Math.max(0, roundCapPct(Number(body.billableHours) || 0));
+      const nonBillableHours = Math.max(0, roundCapPct(Number(body.nonBillableHours) || 0));
+      const ptoHours = Math.max(0, roundCapPct(Number(body.ptoHours) || 0));
+      const notes = String(body.notes || '').trim();
+
+      const normProj = normalizeTsProjKey(projectAssignment);
+      const existingIdx = periodObj.entries.findIndex(e =>
+        e.employeeId.toLowerCase() === employeeId.toLowerCase() &&
+        normalizeTsProjKey(e.projectAssignment) === normProj
+      );
+
+      const entryObj = {
+        id: existingIdx !== -1 ? periodObj.entries[existingIdx].id : `TS-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        employeeId: emp ? emp.employeeId : employeeId,
+        employeeName: emp ? emp.fullName : (body.employeeName || employeeId),
+        account,
+        projectAssignment,
+        billableHours,
+        nonBillableHours,
+        ptoHours,
+        notes
+      };
+
+      if (existingIdx !== -1 && body.mode !== 'append') {
+        periodObj.entries[existingIdx] = entryObj;
+      } else {
+        periodObj.entries.push(entryObj);
+      }
+
+      saveTimesheets(tsData);
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Timesheet',
+        entityId: `${periodId}-${entryObj.employeeId}`,
+        entityName: `${entryObj.employeeName} (${projectAssignment})`,
+        action: existingIdx !== -1 ? 'UPDATE' : 'CREATE',
+        changes: [
+          { field: 'billableHours', oldValue: '', newValue: String(billableHours) },
+          { field: 'nonBillableHours', oldValue: '', newValue: String(nonBillableHours) },
+          { field: 'ptoHours', oldValue: '', newValue: String(ptoHours) }
+        ],
+        summary: `Logged timesheet for ${entryObj.employeeName} on ${account} > ${projectAssignment} (${periodId})`
+      });
+
+      const reconciliation = computeTimesheetReconciliation(data.employees || [], periodObj);
+      return sendJSON(res, 200, { message: 'Timesheet entry saved', entry: entryObj, reconciliation });
+    }
+
+    // POST /api/timesheets/import - Parse uploaded .xlsx or .csv timesheet file
+    if (pathname === '/api/timesheets/import' && req.method === 'POST') {
+      const body = await parseBody(req);
+      if (!body.fileBase64) {
+        return sendJSON(res, 400, { error: 'No spreadsheet or CSV file payload provided.' });
+      }
+
+      const defaultPeriod = String(body.period || getDefaultPeriodId()).trim();
+      const replaceExisting = !!body.replaceExisting;
+      const buf = Buffer.from(body.fileBase64, 'base64');
+      const wb = XLSX.read(buf, { type: 'buffer' });
+      const firstSheet = wb.SheetNames[0];
+      if (!firstSheet) {
+        return sendJSON(res, 400, { error: 'Uploaded workbook contains no sheets.' });
+      }
+
+      const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+      if (!Array.isArray(rawRows) || rawRows.length === 0) {
+        return sendJSON(res, 400, { error: 'Uploaded file contains no data rows.' });
+      }
+
+      const pickField = (row, candidates) => {
+        const keys = Object.keys(row);
+        for (const c of candidates) {
+          const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === c.toLowerCase().replace(/[^a-z0-9]/g, ''));
+          if (found !== undefined && row[found] !== '') return row[found];
+        }
+        return '';
+      };
+
+      const data = loadData();
+      const tsData = loadTimesheets();
+      const empLookup = new Map();
+      (data.allEmployees || data.employees || []).forEach(e => {
+        empLookup.set(String(e.employeeId || '').trim().toLowerCase(), e);
+      });
+
+      const targetPeriods = new Set();
+      let importedCount = 0;
+      let skippedCount = 0;
+
+      if (replaceExisting) {
+        let pObj = tsData.periods.find(p => p.period === defaultPeriod);
+        if (!pObj) {
+          pObj = { period: defaultPeriod, label: formatPeriodLabel(defaultPeriod), standardHours: Number(body.standardHours) || 168, entries: [] };
+          tsData.periods.unshift(pObj);
+        } else {
+          pObj.entries = [];
+        }
+      }
+
+      rawRows.forEach((raw, idx) => {
+        const empIdRaw = String(pickField(raw, ['Employee ID', 'Emp ID', 'EmpId', 'ID'])).trim();
+        if (!empIdRaw) {
+          skippedCount++;
+          return;
+        }
+        const periodId = String(pickField(raw, ['Period', 'Month']) || defaultPeriod).trim();
+        const emp = empLookup.get(empIdRaw.toLowerCase());
+        const empName = String(pickField(raw, ['Employee Name', 'Name', 'Resource']) || (emp ? emp.fullName : empIdRaw)).trim();
+        const account = String(pickField(raw, ['Account', 'Client', 'Account / Client']) || (emp ? emp.account : 'Bench')).trim();
+        const projectAssignment = String(pickField(raw, ['Project Assignment', 'Project', 'Project Name']) || account || 'Bench / Unassigned').trim();
+
+        const billVal = pickField(raw, ['Billable Hours', 'Billable Hrs', 'Billable', 'Hours']);
+        const nonBillVal = pickField(raw, ['Non-Billable Hours', 'NonBillable Hours', 'Non-Billable Hrs', 'Internal Hours', 'Bench Hours']);
+        const ptoVal = pickField(raw, ['PTO / Holiday Hours', 'PTO Hours', 'PTO', 'Leave Hours', 'Holiday Hours']);
+        const notes = String(pickField(raw, ['Notes', 'Remarks', 'Comments'])).trim();
+
+        const billableHours = Math.max(0, roundCapPct(Number(billVal) || 0));
+        const nonBillableHours = Math.max(0, roundCapPct(Number(nonBillVal) || 0));
+        const ptoHours = Math.max(0, roundCapPct(Number(ptoVal) || 0));
+
+        if (billableHours === 0 && nonBillableHours === 0 && ptoHours === 0) {
+          skippedCount++;
+          return;
+        }
+
+        let pObj = tsData.periods.find(p => p.period === periodId);
+        if (!pObj) {
+          pObj = { period: periodId, label: formatPeriodLabel(periodId), standardHours: Number(body.standardHours) || 168, entries: [] };
+          tsData.periods.unshift(pObj);
+        }
+
+        const normProj = normalizeTsProjKey(projectAssignment);
+        const existingIdx = pObj.entries.findIndex(e =>
+          e.employeeId.toLowerCase() === empIdRaw.toLowerCase() &&
+          normalizeTsProjKey(e.projectAssignment) === normProj
+        );
+
+        const newEntry = {
+          id: existingIdx !== -1 ? pObj.entries[existingIdx].id : `TS-${Date.now()}-${idx}`,
+          employeeId: emp ? emp.employeeId : empIdRaw,
+          employeeName: emp ? emp.fullName : empName,
+          account,
+          projectAssignment,
+          billableHours,
+          nonBillableHours,
+          ptoHours,
+          notes
+        };
+
+        if (existingIdx !== -1) {
+          pObj.entries[existingIdx] = newEntry;
+        } else {
+          pObj.entries.push(newEntry);
+        }
+        targetPeriods.add(periodId);
+        importedCount++;
+      });
+
+      tsData.periods.sort((a, b) => b.period.localeCompare(a.period));
+      saveTimesheets(tsData);
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Timesheet Import',
+        entityId: defaultPeriod,
+        entityName: body.fileName || 'Timesheet Upload',
+        action: 'IMPORT',
+        changes: [
+          { field: 'importedRows', oldValue: '0', newValue: String(importedCount) },
+          { field: 'replaceExisting', oldValue: '', newValue: String(replaceExisting) }
+        ],
+        summary: `Imported ${importedCount} timesheet row(s) from ${body.fileName || 'file'} (${defaultPeriod})`
+      });
+
+      const activePeriodObj = tsData.periods.find(p => p.period === (Array.from(targetPeriods)[0] || defaultPeriod)) || tsData.periods[0];
+      const reconciliation = computeTimesheetReconciliation(data.employees || [], activePeriodObj);
+
+      return sendJSON(res, 200, {
+        message: `Imported ${importedCount} row(s) (${skippedCount} blank/zero row(s) skipped).`,
+        importedCount,
+        skippedCount,
+        period: activePeriodObj.period,
+        reconciliation
+      });
+    }
+
+    // POST /api/timesheets/reconcile-sync - Sync an unmapped or variance project back into Employee allocations
+    if (pathname === '/api/timesheets/reconcile-sync' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const empId = String(body.employeeId || '').trim();
+      const account = String(body.account || '').trim();
+      const projectAssignment = String(body.projectAssignment || '').trim();
+      const billingStatus = String(body.billingStatus || 'Billed').trim();
+      const targetPct = Math.min(100, Math.max(1, roundCapPct(Number(body.allocationPct) || 50)));
+      const periodId = String(body.period || getDefaultPeriodId()).trim();
+
+      const data = loadData();
+      const index = data.employees.findIndex(e => e.employeeId.toLowerCase() === empId.toLowerCase());
+      if (index === -1) {
+        return sendJSON(res, 404, { error: `Active employee ${empId} not found.` });
+      }
+
+      const emp = data.employees[index];
+      const currentAllocs = normalizeEmployeeAllocations(emp);
+      const normTarget = normalizeTsProjKey(projectAssignment);
+      const existingRow = currentAllocs.find(a => normalizeTsProjKey(a.projectAssignment) === normTarget);
+
+      let nextAllocs;
+      if (existingRow) {
+        nextAllocs = currentAllocs.map(a =>
+          normalizeTsProjKey(a.projectAssignment) === normTarget
+            ? { ...a, allocationPct: targetPct, billingStatus }
+            : { ...a }
+        );
+      } else {
+        // Trim highest allocation proportionally or add if capacity allows
+        const currentTotal = roundCapPct(currentAllocs.reduce((s, a) => s + a.allocationPct, 0));
+        if (currentTotal + targetPct <= 100) {
+          nextAllocs = [...currentAllocs, { account, projectAssignment, billingStatus, allocationPct: targetPct }];
+        } else {
+          // Rebalance existing allocations down proportionally so total = 100%
+          const remainingForOthers = roundCapPct(100 - targetPct);
+          nextAllocs = currentAllocs.map((a, i) => ({
+            ...a,
+            allocationPct: currentTotal > 0 ? roundCapPct((a.allocationPct / currentTotal) * remainingForOthers) : (i === 0 ? remainingForOthers : 0)
+          })).filter(a => a.allocationPct > 0);
+          nextAllocs.push({ account, projectAssignment, billingStatus, allocationPct: targetPct });
+        }
+      }
+
+      const resolved = resolveEmployeeAllocationsPayload({ allocations: nextAllocs }, emp);
+      if (resolved.error) {
+        return sendJSON(res, 400, { error: resolved.error });
+      }
+
+      const updated = {
+        ...emp,
+        account: resolved.account,
+        projectAssignment: resolved.projectAssignment,
+        billingStatus: resolved.billingStatus,
+        rawBillingStatus: resolved.billingStatus,
+        allocations: resolved.allocations,
+        totalAllocatedPct: resolved.totalAllocatedPct
+      };
+      data.employees[index] = updated;
+      const allIdx = (data.allEmployees || []).findIndex(e => e.employeeId.toLowerCase() === empId.toLowerCase());
+      if (allIdx !== -1) data.allEmployees[allIdx] = updated;
+
+      recalculateStats(data);
+      saveData(data);
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Employee',
+        entityId: emp.employeeId,
+        entityName: emp.fullName,
+        action: 'RECONCILE_SYNC',
+        changes: [
+          { field: 'allocations', oldValue: emp.projectAssignment, newValue: resolved.projectAssignment }
+        ],
+        summary: `Synced assignment for ${emp.fullName} from timesheet variance (${periodId})`
+      });
+
+      const tsData = loadTimesheets();
+      const periodObj = tsData.periods.find(p => p.period === periodId) || tsData.periods[0];
+      const reconciliation = computeTimesheetReconciliation(data.employees || [], periodObj);
+
+      return sendJSON(res, 200, {
+        message: `Synced ${emp.fullName}'s project allocation (${projectAssignment} @ ${targetPct}%).`,
+        employee: updated,
+        stats: data.stats,
+        reconciliation
       });
     }
 

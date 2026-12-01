@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261202_v1">
+  <link rel="stylesheet" href="/styles.css?v=20261202_v2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -124,6 +124,11 @@
         <i class="fas fa-calendar-check"></i>
         <span>Utilization Matrix</span>
         <span class="nav-counter" id="navResourceCount">16M</span>
+      </a>
+      <a href="#" class="nav-item" data-page="timesheets">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Timesheet Reconcile</span>
+        <span class="nav-counter" id="navTimesheetCount">0</span>
       </a>
       <a href="#" class="nav-item" data-page="hiring">
         <i class="fas fa-user-plus"></i>
@@ -950,7 +955,285 @@
         </div>
       </section>
 
+      <!-- ================= PAGE 7: TIMESHEET & ASSIGNMENT RECONCILIATION ================= -->
+      <section class="page" id="page-timesheets">
+        <div class="page-header-actions" style="flex-wrap: wrap; gap: 12px;">
+          <div class="filter-bar" style="flex: 1; min-width: 300px; flex-wrap: wrap;">
+            <div class="filter-group">
+              <label for="tsPeriodSelect">Period:</label>
+              <select id="tsPeriodSelect" onchange="onTimesheetPeriodChange(this.value)">
+                <option value="2026-12">Dec 2026</option>
+              </select>
+              <button type="button" class="btn btn-xs btn-outline" onclick="addNewTimesheetPeriodPrompt()" title="Add another month period">
+                <i class="fas fa-plus"></i> New Period
+              </button>
+            </div>
+
+            <div class="filter-group">
+              <label for="tsStandardHours">Std Hrs:</label>
+              <input type="number" id="tsStandardHours" min="1" max="300" step="1" value="168" style="width: 72px; padding: 6px 8px; border: 1px solid var(--neutral-300); border-radius: var(--radius-sm); font-weight: 600;">
+              <button type="button" class="btn btn-xs btn-outline" onclick="saveTimesheetPeriodHours()" title="Apply working hours baseline for period">
+                Apply
+              </button>
+            </div>
+
+            <div class="filter-group">
+              <label for="tsFilterFlag">Status:</label>
+              <select id="tsFilterFlag" onchange="applyTimesheetFilters()">
+                <option value="All">All Rows</option>
+                <option value="Exceptions">Exceptions Only</option>
+                <option value="Matched">Matched</option>
+                <option value="Over-Allocated">Over-Allocated</option>
+                <option value="Under-Utilized">Under-Utilized</option>
+                <option value="Unmapped Project">Unmapped Project</option>
+                <option value="Missing Timesheet">Missing Timesheet</option>
+              </select>
+            </div>
+
+            <div class="table-search-wrap" style="min-width: 210px;">
+              <i class="fas fa-search"></i>
+              <input type="text" id="tsSearch" placeholder="Search employee, account, project..." oninput="applyTimesheetFilters()">
+            </div>
+          </div>
+
+          <div class="action-buttons" style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-primary" onclick="openTimesheetEntryModal()">
+              <i class="fas fa-clock"></i> Log / Edit Hours
+            </button>
+          </div>
+        </div>
+
+        <!-- Import / Export Templates & Reference Hub -->
+        <div class="card ts-hub-card">
+          <div class="ts-hub-grid">
+            <div class="ts-hub-col">
+              <div class="ts-hub-title">
+                <i class="fas fa-file-import text-primary"></i>
+                <span>Import Employee Timesheet (Excel / CSV)</span>
+              </div>
+              <p class="ts-hub-sub">Upload monthly or weekly logged hours to reconcile against planned project allocations.</p>
+              <div class="ts-upload-bar">
+                <input type="file" id="tsImportFile" accept=".xlsx,.xls,.csv" class="ts-file-input">
+                <label class="ts-checkbox-label">
+                  <input type="checkbox" id="tsReplaceExisting">
+                  <span>Replace period entries</span>
+                </label>
+                <button type="button" class="btn btn-sm btn-primary" id="btnTsImport" onclick="uploadTimesheetFile()">
+                  <i class="fas fa-upload"></i> Import &amp; Reconcile
+                </button>
+              </div>
+            </div>
+
+            <div class="ts-hub-col ts-hub-col-right">
+              <div class="ts-hub-title">
+                <i class="fas fa-file-export text-success"></i>
+                <span>Reference Templates &amp; Reconciliation Exports</span>
+              </div>
+              <p class="ts-hub-sub">Download pre-filled roster templates or export full Planned vs. Actual variance reports.</p>
+              <div class="ts-template-actions">
+                <button type="button" class="btn btn-xs btn-outline" onclick="downloadTimesheetTemplate('xlsx', true)" title="Active roster pre-populated with planned Account, Project & %">
+                  <i class="fas fa-file-excel text-success"></i> Roster Template (.xlsx)
+                </button>
+                <button type="button" class="btn btn-xs btn-outline" onclick="downloadTimesheetTemplate('csv', true)">
+                  <i class="fas fa-file-csv text-primary"></i> Roster Template (.csv)
+                </button>
+                <button type="button" class="btn btn-xs btn-outline" onclick="downloadTimesheetTemplate('xlsx', false)">
+                  <i class="fas fa-table"></i> Blank Sample (.xlsx)
+                </button>
+                <button type="button" class="btn btn-xs btn-outline" onclick="exportTimesheetReconciliation('xlsx')">
+                  <i class="fas fa-download text-primary"></i> Export Report (.xlsx)
+                </button>
+                <button type="button" class="btn btn-xs btn-outline" onclick="exportTimesheetReconciliation('csv')">
+                  <i class="fas fa-file-lines"></i> Export Variance (.csv)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Template Schema Reference Strip -->
+          <details class="ts-schema-details">
+            <summary><i class="fas fa-circle-info text-primary"></i> Template Column Reference &amp; Reconciliation Rules (Click to view format)</summary>
+            <div class="ts-schema-body">
+              <div class="table-responsive">
+                <table class="data-table ts-schema-table">
+                  <thead>
+                    <tr>
+                      <th>Column Header</th>
+                      <th>Requirement</th>
+                      <th>Example Value</th>
+                      <th>How It Reconciles</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>Employee ID</code></td>
+                      <td><span class="badge badge-billed">Required</span></td>
+                      <td><code>B5G0001</code></td>
+                      <td>Matches active employee &amp; pulls their planned <code>allocations[]</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code>Account</code> &amp; <code>Project Assignment</code></td>
+                      <td><span class="badge badge-billed">Required</span></td>
+                      <td><code>Oregon</code> / <code>Oregon</code></td>
+                      <td>Matched to planned project row; extra projects flag as <strong>Unmapped Project</strong>.</td>
+                    </tr>
+                    <tr>
+                      <td><code>Billable Hours</code></td>
+                      <td><span class="badge badge-billed">Required</span></td>
+                      <td><code>96</code></td>
+                      <td>Compared against <code>Planned Hrs = (Std Hrs - PTO) &times; Planned %</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code>Non-Billable Hours</code></td>
+                      <td><span class="badge badge-mapped">Optional</span></td>
+                      <td><code>16</code></td>
+                      <td>Tracked as internal/bench burn; included in total logged capacity %.</td>
+                    </tr>
+                    <tr>
+                      <td><code>PTO / Holiday Hours</code></td>
+                      <td><span class="badge badge-mapped">Optional</span></td>
+                      <td><code>8</code></td>
+                      <td>Reduces effective available baseline hours before variance checks (`&plusmn;10%` tolerance).</td>
+                    </tr>
+                    <tr>
+                      <td><code>Period</code> &amp; <code>Notes</code></td>
+                      <td><span class="badge badge-mapped">Optional</span></td>
+                      <td><code>2026-12</code></td>
+                      <td>Month bucket (`YYYY-MM`); multiple rows per employee/project sum automatically.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div class="ts-kpi-grid" id="tsKpiGrid">
+          <div class="card ts-kpi-card">
+            <span class="ts-kpi-label">Planned Billable Hrs</span>
+            <strong class="ts-kpi-value" id="tsKpiPlannedBill">0</strong>
+            <span class="ts-kpi-sub" id="tsKpiPlannedSub">0 Mapped Hrs</span>
+          </div>
+          <div class="card ts-kpi-card">
+            <span class="ts-kpi-label">Actual Billable Hrs</span>
+            <strong class="ts-kpi-value text-success" id="tsKpiActualBill">0</strong>
+            <span class="ts-kpi-sub" id="tsKpiActualSub">0 Non-Bill &bull; 0 PTO</span>
+          </div>
+          <div class="card ts-kpi-card">
+            <span class="ts-kpi-label">Billable Realization</span>
+            <strong class="ts-kpi-value text-primary" id="tsKpiRealization">0%</strong>
+            <span class="ts-kpi-sub">Actual Billable / Planned Billable</span>
+          </div>
+          <div class="card ts-kpi-card">
+            <span class="ts-kpi-label">Net Variance (Hrs)</span>
+            <strong class="ts-kpi-value" id="tsKpiVariance">0</strong>
+            <span class="ts-kpi-sub" id="tsKpiVarianceSub">Logged vs Planned Hrs</span>
+          </div>
+          <div class="card ts-kpi-card">
+            <span class="ts-kpi-label">Reconciliation Health</span>
+            <strong class="ts-kpi-value" id="tsKpiHealth">0 / 0</strong>
+            <span class="ts-kpi-sub" id="tsKpiHealthSub">Matched vs Exceptions</span>
+          </div>
+        </div>
+
+        <!-- Variance Reconciliation Table -->
+        <div class="card table-card">
+          <div class="table-header-row">
+            <div>
+              <h3 class="table-title"><i class="fas fa-scale-balanced text-primary"></i> Assignment vs. Timesheet Variance</h3>
+              <p class="table-sub">Effective baseline subtracts employee PTO/Holiday hours; &plusmn;10% tolerance marks Matched</p>
+            </div>
+            <div class="ts-legend-pills" id="tsLegendPills">
+              <!-- Populated dynamically with counts -->
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="timesheetsTable">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Account &rsaquo; Project</th>
+                  <th>Status</th>
+                  <th>Planned % (Hrs)</th>
+                  <th>Logged Bill / Non-Bill</th>
+                  <th>PTO</th>
+                  <th>Actual % (Total Hrs)</th>
+                  <th>Variance</th>
+                  <th>Reconcile Flag</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="timesheetsTableBody">
+                <tr><td colspan="10" style="text-align:center; padding: 28px;">Loading reconciliation data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
+  </div>
+
+  <!-- ================= MANUAL TIMESHEET ENTRY MODAL ================= -->
+  <div class="modal-backdrop" id="tsEntryModal">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge"><i class="fas fa-clock text-primary"></i></div>
+          <div>
+            <h2 class="modal-title">Log / Edit Timesheet Hours</h2>
+            <p class="modal-sub" id="tsEntryModalSub">Record actual hours worked for an employee and project</p>
+          </div>
+        </div>
+        <button class="icon-btn modal-close-btn" onclick="closeTimesheetEntryModal()" aria-label="Close modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="tsEntryForm" onsubmit="saveManualTimesheetEntry(event)">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tsEntryEmpId">Employee <span class="required">*</span></label>
+              <select id="tsEntryEmpId" required onchange="onTsEntryEmployeeChange(this.value)"></select>
+            </div>
+            <div class="form-group">
+              <label for="tsEntryPeriod">Period</label>
+              <input type="text" id="tsEntryPeriod" readonly style="background: var(--neutral-100);">
+            </div>
+            <div class="form-group">
+              <label for="tsEntryAccount">Account <span class="required">*</span></label>
+              <select id="tsEntryAccount" required></select>
+            </div>
+            <div class="form-group">
+              <label for="tsEntryProject">Project Assignment <span class="required">*</span></label>
+              <select id="tsEntryProject" required></select>
+            </div>
+            <div class="form-group">
+              <label for="tsEntryBillable">Billable Hours <span class="required">*</span></label>
+              <input type="number" id="tsEntryBillable" min="0" max="400" step="0.5" value="0" required>
+            </div>
+            <div class="form-group">
+              <label for="tsEntryNonBillable">Non-Billable / Bench Hrs</label>
+              <input type="number" id="tsEntryNonBillable" min="0" max="400" step="0.5" value="0">
+            </div>
+            <div class="form-group">
+              <label for="tsEntryPto">PTO / Holiday Hours</label>
+              <input type="number" id="tsEntryPto" min="0" max="400" step="0.5" value="0">
+            </div>
+            <div class="form-group">
+              <label for="tsEntryNotes">Notes / Variance Reason</label>
+              <input type="text" id="tsEntryNotes" placeholder="Optional explanation...">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeTimesheetEntryModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveTsEntry"><i class="fas fa-save"></i> Save Hours</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- ================= ADD EMPLOYEE MODAL ================= -->
@@ -1906,6 +2189,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261202_v1"></script>
+  <script src="/app.js?v=20261202_v2"></script>
 </body>
 </html>

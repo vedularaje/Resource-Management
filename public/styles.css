@@ -6779,4 +6779,172 @@ body:not(.not-authenticated) #loginScreen {
   font-size: 12.5px;
 }
 
+/* ================= TIMESHEET RECONCILIATION PAGE ================= */
+.ts-hub-card {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.ts-hub-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .ts-hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ts-hub-col-right {
+  border-left: 1px solid var(--neutral-200);
+  padding-left: 16px;
+}
+
+@media (max-width: 960px) {
+  .ts-hub-col-right {
+    border-left: none;
+    border-top: 1px solid var(--neutral-200);
+    padding-left: 0;
+    padding-top: 12px;
+  }
+}
+
+.ts-hub-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--neutral-900);
+}
+
+.ts-hub-sub {
+  font-size: 11.5px;
+  color: var(--neutral-500);
+  margin: 3px 0 10px;
+}
+
+.ts-upload-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ts-file-input {
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--neutral-50);
+  border: 1px dashed var(--neutral-300);
+  border-radius: var(--radius-sm);
+  max-width: 240px;
+}
+
+.ts-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--neutral-700);
+  cursor: pointer;
+}
+
+.ts-template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ts-schema-details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--neutral-200);
+}
+
+.ts-schema-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  user-select: none;
+}
+
+.ts-schema-body {
+  margin-top: 10px;
+}
+
+.ts-schema-table th,
+.ts-schema-table td {
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+.ts-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 1100px) {
+  .ts-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ts-kpi-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ts-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--neutral-500);
+}
+
+.ts-kpi-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--neutral-900);
+}
+
+.ts-kpi-sub {
+  font-size: 11px;
+  color: var(--neutral-500);
+}
+
+.ts-legend-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ts-flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ts-flag-matched { background: #dcfce7; color: #166534; }
+.ts-flag-over { background: #fef3c7; color: #92400e; }
+.ts-flag-under { background: #dbeafe; color: #1e40af; }
+.ts-flag-unmapped { background: #fee2e2; color: #b91c1c; }
+.ts-flag-missing { background: #f1f5f9; color: #475569; }
+.ts-flag-leave { background: #ede9fe; color: #5b21b6; }
+
 

@@ -45,11 +45,14 @@ const state = {
   dashboardNotes: null,
   auditLogs: [],
   filteredAuditLogs: [],
+  timesheetData: null,
+  activeTsPeriod: '',
   modalDirty: {
     addEmployeeModal: false,
     projectReviewModal: false,
     hiringTableModal: false,
-    notesDrawerModal: false
+    notesDrawerModal: false,
+    tsEntryModal: false
   }
 };
 
@@ -109,6 +112,7 @@ function dispatchSafeModalClose(modalId) {
   if (modalId === 'notesDrawerModal') return closeNotesDrawer();
   if (modalId === 'resourceDetailModal') return closeResourceDetailModal();
   if (modalId === 'auditTrailModal') return closeAuditTrailModal();
+  if (modalId === 'tsEntryModal') return closeTimesheetEntryModal();
   const modal = document.getElementById(modalId);
   if (modal) modal.classList.remove('active', 'open');
 }
@@ -131,7 +135,7 @@ function initModalHandlers() {
   });
 
   // Track edits inside editable popup forms without auto-saving on scroll or field switch
-  ['addEmployeeModal', 'projectReviewModal', 'hiringTableModal'].forEach(modalId => {
+  ['addEmployeeModal', 'projectReviewModal', 'hiringTableModal', 'tsEntryModal'].forEach(modalId => {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     const markDirty = (e) => {
@@ -171,6 +175,7 @@ function initModalHandlers() {
       const openOrder = [
         'notesDrawerModal',
         'auditTrailModal',
+        'tsEntryModal',
         'hiringTableModal',
         'projectReviewModal',
         'addEmployeeModal',
@@ -234,6 +239,7 @@ function switchPage(pageId) {
     dashboard: 'Active Engineering Dashboard',
     employees: 'Active Engineering Directory',
     resources: '16-Month Utilization Matrix',
+    timesheets: 'Timesheet & Assignment Reconciliation',
     hiring: 'Hiring & Recruitment Pipeline',
     projects: 'Projects Repository',
     certifications: 'Salesforce Certifications Hub'
@@ -252,6 +258,7 @@ function switchPage(pageId) {
     if (mInput && gVal) mInput.value = gVal;
     renderMatrix();
   }
+  if (pageId === 'timesheets') loadTimesheetsPage(state.activeTsPeriod);
   if (pageId === 'hiring') renderHiringPipeline();
   if (pageId === 'projects') renderProjects();
   if (pageId === 'certifications') renderCertificationsHub();
@@ -349,12 +356,13 @@ function matchMultiQuery(searchableString, query) {
 // Load Initial Data
 async function loadInitialData() {
   try {
-    const [statsRes, empRes, projRes, resRes, hiringRes] = await Promise.all([
+    const [statsRes, empRes, projRes, resRes, hiringRes, tsRes] = await Promise.all([
       fetch('/api/stats'),
       fetch('/api/employees'),
       fetch('/api/projects'),
       fetch('/api/resources'),
-      fetch('/api/hiring').catch(() => null)
+      fetch('/api/hiring').catch(() => null),
+      fetch('/api/timesheets').catch(() => null)
     ]);
 
     state.stats = await statsRes.json();
@@ -374,6 +382,13 @@ async function loadInitialData() {
       state.hiring = await hiringRes.json();
     } else {
       state.hiring = defaultHiringData;
+    }
+
+    if (tsRes && tsRes.ok) {
+      state.timesheetData = await tsRes.json();
+      state.activeTsPeriod = state.timesheetData?.activePeriod?.period || '';
+      const navTs = document.getElementById('navTimesheetCount');
+      if (navTs) navTs.textContent = state.timesheetData?.activePeriod?.entries?.length || 0;
     }
 
     updateNavCounters();
@@ -5342,4 +5357,475 @@ function exportAuditCSV() {
   link.click();
   document.body.removeChild(link);
   showToast('Audit trail exported successfully as CSV.', 'success');
+}
+
+/* ==========================================================================
+   PAGE 7: TIMESHEET & ASSIGNMENT RECONCILIATION CONTROLLER
+   ========================================================================== */
+
+async function loadTimesheetsPage(period = '') {
+  try {
+    const qs = period ? `?period=${encodeURIComponent(period)}` : '';
+    const res = await fetch(`/api/timesheets${qs}`);
+    if (!res.ok) throw new Error('Failed to load timesheets');
+    const data = await res.json();
+    state.timesheetData = data;
+    state.activeTsPeriod = data.activePeriod?.period || '';
+    renderTimesheetsView();
+  } catch (err) {
+    console.error('Timesheets load error:', err);
+    showToast('Failed to load timesheet reconciliation data.', 'error');
+  }
+}
+
+function renderTimesheetsView() {
+  const data = state.timesheetData;
+  if (!data) return;
+
+  const periods = data.periods || [];
+  const activePeriod = data.activePeriod || {};
+  const recon = data.reconciliation || { summary: {}, rows: [] };
+  const summary = recon.summary || {};
+  const counts = summary.exceptionCounts || {};
+
+  const navTs = document.getElementById('navTimesheetCount');
+  if (navTs) navTs.textContent = activePeriod.entries ? activePeriod.entries.length : 0;
+
+  const periodSel = document.getElementById('tsPeriodSelect');
+  if (periodSel) {
+    periodSel.innerHTML = periods.map(p =>
+      `<option value="${escapeHTML(p.period)}" ${p.period === activePeriod.period ? 'selected' : ''}>${escapeHTML(p.label)} (${p.entryCount} logs)</option>`
+    ).join('');
+  }
+
+  const stdInput = document.getElementById('tsStandardHours');
+  if (stdInput) stdInput.value = activePeriod.standardHours || 168;
+
+  const setEl = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+
+  setEl('tsKpiPlannedBill', `${fmtCap(summary.plannedBilledHours || 0)}h`);
+  setEl('tsKpiPlannedSub', `${fmtCap(summary.plannedMappedHours || 0)}h Mapped planned`);
+  setEl('tsKpiActualBill', `${fmtCap(summary.actualBillableHours || 0)}h`);
+  setEl('tsKpiActualSub', `${fmtCap(summary.actualNonBillableHours || 0)}h Non-Bill · ${fmtCap(summary.totalPtoHours || 0)}h PTO`);
+  setEl('tsKpiRealization', `${fmtCap(summary.realizationPct || 0)}%`);
+
+  const netVar = roundCap(summary.netVarianceHours || 0);
+  const varEl = document.getElementById('tsKpiVariance');
+  if (varEl) {
+    varEl.textContent = `${netVar > 0 ? '+' : ''}${fmtCap(netVar)}h`;
+    varEl.className = `ts-kpi-value ${netVar > 0 ? 'text-warning' : netVar < 0 ? 'text-danger' : 'text-success'}`;
+  }
+
+  const totalExceptions = (counts.overAllocated || 0) + (counts.underUtilized || 0) + (counts.unmapped || 0);
+  setEl('tsKpiHealth', `${counts.matched || 0} / ${totalExceptions}`);
+  setEl('tsKpiHealthSub', `${counts.missing || 0} Pending Logs · ${counts.leave || 0} Leave`);
+
+  const legendEl = document.getElementById('tsLegendPills');
+  if (legendEl) {
+    legendEl.innerHTML = `
+      <span class="ts-flag-badge ts-flag-matched">Matched (${counts.matched || 0})</span>
+      <span class="ts-flag-badge ts-flag-over">Over-Alloc (${counts.overAllocated || 0})</span>
+      <span class="ts-flag-badge ts-flag-under">Under-Util (${counts.underUtilized || 0})</span>
+      <span class="ts-flag-badge ts-flag-unmapped">Unmapped (${counts.unmapped || 0})</span>
+      <span class="ts-flag-badge ts-flag-missing">No Logs (${counts.missing || 0})</span>
+    `;
+  }
+
+  applyTimesheetFilters();
+}
+
+function getReconcileFlagClass(status) {
+  const s = (status || '').toLowerCase();
+  if (s === 'matched') return 'ts-flag-matched';
+  if (s.includes('over')) return 'ts-flag-over';
+  if (s.includes('under')) return 'ts-flag-under';
+  if (s.includes('unmapped')) return 'ts-flag-unmapped';
+  if (s.includes('leave')) return 'ts-flag-leave';
+  return 'ts-flag-missing';
+}
+
+function applyTimesheetFilters() {
+  const tbody = document.getElementById('timesheetsTableBody');
+  if (!tbody) return;
+
+  const rows = state.timesheetData?.reconciliation?.rows || [];
+  const flag = document.getElementById('tsFilterFlag')?.value || 'All';
+  const search = (document.getElementById('tsSearch')?.value || '').toLowerCase().trim();
+
+  let list = rows;
+  if (flag === 'Exceptions') {
+    list = list.filter(r => ['Over-Allocated', 'Under-Utilized', 'Unmapped Project'].includes(r.reconcileStatus));
+  } else if (flag !== 'All') {
+    list = list.filter(r => r.reconcileStatus === flag);
+  }
+
+  if (search) {
+    list = list.filter(r => {
+      const target = `${r.fullName} ${r.employeeId} ${r.account} ${r.projectAssignment} ${r.reconcileStatus} ${r.notes || ''}`;
+      return matchMultiQuery(target, search);
+    });
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 28px; color: var(--neutral-500);">No reconciliation rows match the selected filters.</td></tr>`;
+    return;
+  }
+
+  const canSync = state.currentRole === 'Admin' || state.currentRole === 'Delivery' || state.currentRole === 'Operations';
+
+  tbody.innerHTML = list.map(r => {
+    const varSign = r.varianceHours > 0 ? '+' : '';
+    const pctSign = r.variancePct > 0 ? '+' : '';
+    const varColor = r.variancePct > 10 ? '#b45309' : r.variancePct < -10 ? '#dc2626' : '#15803d';
+    const flagCls = getReconcileFlagClass(r.reconcileStatus);
+    const canSyncRow = canSync && (r.isUnmapped || Math.abs(r.variancePct) > 10) && r.actualPct > 0;
+
+    return `
+      <tr>
+        <td>
+          <div class="user-cell" onclick="openResourceDetail('${escapeHTML(r.employeeId)}')" style="cursor:pointer;">
+            <div class="user-cell-meta">
+              <span class="user-cell-name">${escapeHTML(r.fullName)}</span>
+              <span class="user-cell-id">${escapeHTML(r.employeeId)} · ${escapeHTML(r.practiceShort)}</span>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="font-weight:600; font-size:12px;">${escapeHTML(r.account)}</div>
+          <span class="project-pill">${escapeHTML(r.projectAssignment)}</span>
+        </td>
+        <td><span class="badge ${getBillingBadgeClass(r.billingStatus)}">${escapeHTML(r.billingStatus)}</span></td>
+        <td>
+          <strong>${fmtCap(r.plannedPct)}%</strong>
+          <small class="text-muted" style="display:block;">${fmtCap(r.plannedHours)}h / ${fmtCap(r.effectiveAvailHours)}h</small>
+        </td>
+        <td>
+          <strong>${fmtCap(r.loggedBillableHours)}h</strong> bill
+          ${r.loggedNonBillableHours > 0 ? `<small class="text-muted" style="display:block;">${fmtCap(r.loggedNonBillableHours)}h non-bill</small>` : ''}
+        </td>
+        <td>${r.ptoHours > 0 ? `<span class="badge" style="background:#ede9fe; color:#5b21b6;">${fmtCap(r.ptoHours)}h</span>` : '<span class="text-muted">0h</span>'}</td>
+        <td>
+          <strong>${fmtCap(r.actualPct)}%</strong>
+          <small class="text-muted" style="display:block;">${fmtCap(r.loggedTotalHours)}h total</small>
+        </td>
+        <td style="font-weight:700; color:${varColor};">
+          ${varSign}${fmtCap(r.varianceHours)}h
+          <small style="display:block; font-weight:600;">(${pctSign}${fmtCap(r.variancePct)}%)</small>
+        </td>
+        <td>
+          <span class="ts-flag-badge ${flagCls}" title="${escapeHTML(r.notes || r.reconcileStatus)}">${escapeHTML(r.reconcileStatus)}</span>
+          ${r.notes ? `<small class="text-muted" style="display:block; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHTML(r.notes)}">${escapeHTML(r.notes)}</small>` : ''}
+        </td>
+        <td style="text-align:right; white-space:nowrap;">
+          <div style="display:inline-flex; gap:4px;">
+            <button type="button" class="btn btn-xs btn-outline" onclick="openTimesheetEntryModal('${escapeHTML(r.employeeId)}', '${escapeHTML(r.account)}', '${escapeHTML(r.projectAssignment)}')" title="Log or adjust timesheet hours">
+              <i class="fas fa-pen"></i> Log
+            </button>
+            ${canSyncRow ? `
+              <button type="button" class="btn btn-xs btn-outline" style="color:var(--primary); border-color:var(--primary-light);" onclick="syncAllocationFromTimesheet('${escapeHTML(r.employeeId)}', '${escapeHTML(r.account)}', '${escapeHTML(r.projectAssignment)}', '${escapeHTML(r.billingStatus)}', ${r.actualPct})" title="Sync ${fmtCap(r.actualPct)}% actual into Employee Assignment">
+                <i class="fas fa-rotate"></i> Sync
+              </button>
+            ` : ''}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function onTimesheetPeriodChange(periodId) {
+  state.activeTsPeriod = periodId;
+  loadTimesheetsPage(periodId);
+}
+
+async function addNewTimesheetPeriodPrompt() {
+  const suggestion = new Date().toISOString().slice(0, 7);
+  const input = window.prompt('Enter billing/timesheet period (YYYY-MM format):', suggestion);
+  if (!input) return;
+  const period = input.trim();
+  if (!/^\d{4}-\d{2}$/.test(period)) {
+    showToast('Please use YYYY-MM format (e.g. 2026-12).', 'error');
+    return;
+  }
+  const stdHours = Number(document.getElementById('tsStandardHours')?.value || 168) || 168;
+  try {
+    const res = await fetch('/api/timesheets/period', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period, standardHours: stdHours })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Failed to add period');
+    state.activeTsPeriod = period;
+    await loadTimesheetsPage(period);
+    showToast(`Period ${period} ready.`, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function saveTimesheetPeriodHours() {
+  const period = state.activeTsPeriod || document.getElementById('tsPeriodSelect')?.value;
+  const stdHours = Number(document.getElementById('tsStandardHours')?.value || 168);
+  if (!period || !Number.isFinite(stdHours) || stdHours <= 0) {
+    showToast('Enter valid positive standard hours.', 'error');
+    return;
+  }
+  try {
+    const res = await fetch('/api/timesheets/period', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period, standardHours: stdHours })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Failed to update period hours');
+    await loadTimesheetsPage(period);
+    showToast(`Updated standard baseline to ${stdHours} hrs for ${period}.`, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function downloadTimesheetTemplate(format = 'xlsx', prefill = true) {
+  const period = state.activeTsPeriod || document.getElementById('tsPeriodSelect')?.value || '';
+  const url = `/api/timesheets/template?format=${encodeURIComponent(format)}&prefill=${prefill ? '1' : '0'}&period=${encodeURIComponent(period)}`;
+  window.open(url, '_blank');
+}
+
+function exportTimesheetReconciliation(format = 'xlsx') {
+  const period = state.activeTsPeriod || document.getElementById('tsPeriodSelect')?.value || '';
+  const url = `/api/timesheets/export?format=${encodeURIComponent(format)}&period=${encodeURIComponent(period)}`;
+  window.open(url, '_blank');
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const idx = res.indexOf('base64,');
+      resolve(idx !== -1 ? res.slice(idx + 7) : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadTimesheetFile() {
+  const fileInput = document.getElementById('tsImportFile');
+  const file = fileInput?.files?.[0];
+  if (!file) {
+    showToast('Select an Excel (.xlsx / .xls) or CSV (.csv) timesheet file first.', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('btnTsImport');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
+  }
+
+  try {
+    const fileBase64 = await fileToBase64(file);
+    const period = state.activeTsPeriod || document.getElementById('tsPeriodSelect')?.value;
+    const standardHours = Number(document.getElementById('tsStandardHours')?.value || 168) || 168;
+    const replaceExisting = !!document.getElementById('tsReplaceExisting')?.checked;
+
+    const res = await fetch('/api/timesheets/import', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
+      body: JSON.stringify({
+        period,
+        standardHours,
+        replaceExisting,
+        fileName: file.name,
+        fileBase64,
+        _user: state.currentUser,
+        _role: state.currentRole
+      })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Import failed');
+
+    if (fileInput) fileInput.value = '';
+    state.activeTsPeriod = out.period || period;
+    await loadTimesheetsPage(state.activeTsPeriod);
+    await updateAuditBadgeCount();
+    showToast(out.message || 'Timesheet imported & reconciled.', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-upload"></i> Import &amp; Reconcile';
+    }
+  }
+}
+
+function openTimesheetEntryModal(empId = '', account = '', projectAssignment = '') {
+  const modal = document.getElementById('tsEntryModal');
+  if (!modal) return;
+
+  const deliveryEmps = (state.employees || []).filter(e => !isLeadershipMember(e));
+  const empSel = document.getElementById('tsEntryEmpId');
+  if (empSel) {
+    empSel.innerHTML = deliveryEmps.map(e =>
+      `<option value="${escapeHTML(e.employeeId)}">${escapeHTML(e.fullName)} (${escapeHTML(e.employeeId)})</option>`
+    ).join('');
+    if (empId) empSel.value = empId;
+  }
+
+  const accOpts = getAllocationSelectOptions('empAccount', account ? [account] : []);
+  const accSel = document.getElementById('tsEntryAccount');
+  if (accSel) {
+    accSel.innerHTML = accOpts.map(o => `<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join('');
+  }
+
+  const projOpts = getAllocationSelectOptions('empProjectAssignment', projectAssignment ? [projectAssignment] : []);
+  const projSel = document.getElementById('tsEntryProject');
+  if (projSel) {
+    projSel.innerHTML = projOpts.map(o => `<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join('');
+  }
+
+  const period = state.activeTsPeriod || document.getElementById('tsPeriodSelect')?.value || '';
+  const periodInput = document.getElementById('tsEntryPeriod');
+  if (periodInput) periodInput.value = period;
+
+  const selectedEmpId = empId || (deliveryEmps[0]?.employeeId || '');
+  if (account && accSel) accSel.value = account;
+  if (projectAssignment && projSel) projSel.value = projectAssignment;
+  if (!account && !projectAssignment && selectedEmpId) {
+    onTsEntryEmployeeChange(selectedEmpId);
+  } else {
+    populateTsEntryHoursFromExisting(selectedEmpId, projectAssignment || (projSel?.value || ''));
+  }
+
+  setModalDirty('tsEntryModal', false);
+  modal.classList.add('active');
+}
+
+function populateTsEntryHoursFromExisting(empId, projectAssignment) {
+  const rows = state.timesheetData?.reconciliation?.rows || [];
+  const match = rows.find(r =>
+    r.employeeId.toLowerCase() === (empId || '').toLowerCase() &&
+    r.projectAssignment.toLowerCase() === (projectAssignment || '').toLowerCase()
+  );
+  document.getElementById('tsEntryBillable').value = match ? match.loggedBillableHours : 0;
+  document.getElementById('tsEntryNonBillable').value = match ? match.loggedNonBillableHours : 0;
+  document.getElementById('tsEntryPto').value = match ? match.ptoHours : 0;
+  document.getElementById('tsEntryNotes').value = match ? (match.notes || '') : '';
+}
+
+function onTsEntryEmployeeChange(empId) {
+  const emp = (state.employees || []).find(e => e.employeeId.toLowerCase() === (empId || '').toLowerCase());
+  if (!emp) return;
+  const primary = getEmployeeAllocations(emp)[0];
+  if (primary) {
+    const accSel = document.getElementById('tsEntryAccount');
+    const projSel = document.getElementById('tsEntryProject');
+    if (accSel) accSel.value = primary.account;
+    if (projSel) projSel.value = primary.projectAssignment;
+    populateTsEntryHoursFromExisting(emp.employeeId, primary.projectAssignment);
+  }
+}
+
+function closeTimesheetEntryModal(force = false) {
+  if (!force && !canCloseModalSafely('tsEntryModal')) return;
+  setModalDirty('tsEntryModal', false);
+  const modal = document.getElementById('tsEntryModal');
+  if (modal) modal.classList.remove('active', 'open');
+}
+
+async function saveManualTimesheetEntry(event) {
+  event.preventDefault();
+  const btn = document.getElementById('btnSaveTsEntry');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+  }
+
+  try {
+    const period = document.getElementById('tsEntryPeriod')?.value || state.activeTsPeriod;
+    const payload = {
+      period,
+      employeeId: document.getElementById('tsEntryEmpId')?.value,
+      account: document.getElementById('tsEntryAccount')?.value,
+      projectAssignment: document.getElementById('tsEntryProject')?.value,
+      billableHours: Number(document.getElementById('tsEntryBillable')?.value || 0),
+      nonBillableHours: Number(document.getElementById('tsEntryNonBillable')?.value || 0),
+      ptoHours: Number(document.getElementById('tsEntryPto')?.value || 0),
+      notes: (document.getElementById('tsEntryNotes')?.value || '').trim(),
+      _user: state.currentUser,
+      _role: state.currentRole
+    };
+
+    const res = await fetch('/api/timesheets/entry', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
+      body: JSON.stringify(payload)
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Failed to save hours');
+
+    closeTimesheetEntryModal(true);
+    await loadTimesheetsPage(period);
+    await updateAuditBadgeCount();
+    showToast('Timesheet hours logged & reconciled.', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-save"></i> Save Hours';
+    }
+  }
+}
+
+async function syncAllocationFromTimesheet(employeeId, account, projectAssignment, billingStatus, actualPct) {
+  const roundedPct = Math.min(100, Math.max(1, roundCap(actualPct)));
+  const confirmed = window.confirm(
+    `Sync ${employeeId}'s assignment to include ${account} > ${projectAssignment} at ${fmtCap(roundedPct)}%?\n\nOther allocations will be balanced if needed so total capacity stays <= 100%.`
+  );
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch('/api/timesheets/reconcile-sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-role': state.currentRole,
+        'x-user-name': state.currentUser
+      },
+      body: JSON.stringify({
+        employeeId,
+        account,
+        projectAssignment,
+        billingStatus,
+        allocationPct: roundedPct,
+        period: state.activeTsPeriod,
+        _user: state.currentUser,
+        _role: state.currentRole
+      })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Failed to sync allocation');
+
+    await loadInitialData();
+    await loadTimesheetsPage(state.activeTsPeriod);
+    await updateAuditBadgeCount();
+    showToast(out.message || 'Assignment synced from timesheet.', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
