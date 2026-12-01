@@ -15,7 +15,7 @@ const state = {
   matrixShowHours: false,
   matrixStatusFilter: 'Active',
   allEngineeringTeam: [],
-  projectChartGrouping: 'project',
+  projectChartGrouping: 'account',
   projectChartCollapsed: false,
   hiring: null,
   selectedHiringRole: 'REQ-001',
@@ -2124,7 +2124,12 @@ function renderProjectResourceChart() {
   const canvas = document.getElementById('projectResourceChart');
   if (!canvas) return;
 
-  const mode = state.projectChartGrouping || 'project';
+  const mode = state.projectChartGrouping || 'account';
+  const btnProj = document.getElementById('btnChartModeProject');
+  const btnAcc = document.getElementById('btnChartModeAccount');
+  if (btnProj) btnProj.classList.toggle('active', mode === 'project');
+  if (btnAcc) btnAcc.classList.toggle('active', mode === 'account');
+
   const deliveryEngs = state.employees.filter(e => !isLeadershipMember(e));
 
   const projMap = {};
@@ -2164,14 +2169,6 @@ function renderProjectResourceChart() {
     accMap[account].people.push({ name: e.fullName, status: e.billingStatus, project });
   });
 
-  // Update KPI counters
-  const billedEl = document.getElementById('projChartBilledCount');
-  const mappedEl = document.getElementById('projChartMappedCount');
-  const benchEl = document.getElementById('projChartBenchCount');
-  if (billedEl) billedEl.textContent = totalBilled;
-  if (mappedEl) mappedEl.textContent = totalMapped;
-  if (benchEl) benchEl.textContent = totalBench;
-
   // Active, review and closed projects badge update
   const activeCountEl = document.getElementById('projActiveCount');
   const reviewCountEl = document.getElementById('projReviewCount');
@@ -2185,6 +2182,14 @@ function renderProjectResourceChart() {
   if (closedCountEl) closedCountEl.textContent = `${closedProjectsCount} Closed`;
   if (totalCountEl) totalCountEl.textContent = `${state.projects.length} Total Pairs`;
 
+  const statusSel = document.getElementById('projFilterStatus');
+  if (statusSel && statusSel.options.length >= 4) {
+    statusSel.options[0].textContent = `All Statuses (${state.projects.length})`;
+    statusSel.options[1].textContent = `Active (${activeProjectsCount})`;
+    statusSel.options[2].textContent = `Needs Review (${reviewProjectsCount})`;
+    statusSel.options[3].textContent = `Closed (${closedProjectsCount})`;
+  }
+
   // Choose dataset items
   const items = mode === 'account' ? Object.values(accMap) : Object.values(projMap);
   items.sort((a, b) => (b.billed + b.mapped) - (a.billed + a.mapped) || b.total - a.total);
@@ -2193,6 +2198,13 @@ function renderProjectResourceChart() {
   const billedData = items.map(it => it.billed);
   const mappedData = items.map(it => it.mapped);
   const benchData = items.map(it => it.bench);
+
+  // Dynamically size height so every Y-axis label renders without skipping
+  const wrapEl = document.getElementById('projectChartCanvasWrap');
+  if (wrapEl) {
+    const minChartHeight = Math.max(220, labels.length * 24 + 54);
+    wrapEl.style.height = `${minChartHeight}px`;
+  }
 
   if (state.charts.projectResource) {
     state.charts.projectResource.destroy();
@@ -2205,7 +2217,7 @@ function renderProjectResourceChart() {
       labels,
       datasets: [
         {
-          label: 'Billed',
+          label: `Billed (${totalBilled})`,
           data: billedData,
           backgroundColor: '#10b981',
           hoverBackgroundColor: '#059669',
@@ -2214,7 +2226,7 @@ function renderProjectResourceChart() {
           categoryPercentage: 0.8
         },
         {
-          label: 'Mapped',
+          label: `Mapped (${totalMapped})`,
           data: mappedData,
           backgroundColor: '#8b5cf6',
           hoverBackgroundColor: '#7c3aed',
@@ -2223,7 +2235,7 @@ function renderProjectResourceChart() {
           categoryPercentage: 0.8
         },
         {
-          label: 'Bench',
+          label: `Bench (${totalBench})`,
           data: benchData,
           backgroundColor: '#f87171',
           hoverBackgroundColor: '#ef4444',
@@ -2253,6 +2265,7 @@ function renderProjectResourceChart() {
         y: {
           stacked: true,
           ticks: {
+            autoSkip: false,
             color: '#334155',
             font: { family: 'Plus Jakarta Sans', size: 11, weight: 600 }
           },
@@ -2416,8 +2429,8 @@ function applyProjectFilters() {
         <td>${escapeHTML(p.projectManager || 'Balaji G / Rajesh Vedula')}</td>
         <td><span style="font-size:12px; color:var(--neutral-600);">${remarks ? escapeHTML(remarks) : '<span class="text-muted">&mdash;</span>'}</span></td>
         <td style="text-align: right;">
-          <button type="button" class="btn btn-xs ${isReview ? 'btn-primary' : 'btn-outline'}" onclick="openProjectReviewModal('${p.id}')" title="Review or edit project status and notes">
-            <i class="fas fa-tasks"></i> Review
+          <button type="button" class="btn btn-xs ${isReview ? 'btn-primary' : 'btn-outline'}" onclick="openProjectReviewModal('${p.id}')" title="Edit account, project details, contract &amp; notes">
+            <i class="fas fa-pen-to-square"></i> Edit
           </button>
         </td>
       </tr>
@@ -2425,7 +2438,83 @@ function applyProjectFilters() {
   }).join('');
 }
 
-// ================= PROJECT REVIEW MODAL =================
+// ================= ACCOUNT & PROJECT EDIT / ADD MODAL =================
+
+function populateProjectAccountDatalist() {
+  const dl = document.getElementById('projAccountSuggestions');
+  if (!dl) return;
+  const accounts = [...new Set(state.projects.map(p => (p.account || '').trim()).filter(Boolean))].sort();
+  dl.innerHTML = accounts.map(acc => `<option value="${escapeHTML(acc)}"></option>`).join('');
+}
+
+function setSelectOrAddOption(selectId, value, fallbackValue) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const target = (value || fallbackValue || '').trim();
+  const match = Array.from(sel.options).find(opt => opt.value.toLowerCase() === target.toLowerCase());
+  if (match) {
+    sel.value = match.value;
+  } else if (target) {
+    const opt = document.createElement('option');
+    opt.value = target;
+    opt.textContent = target;
+    sel.appendChild(opt);
+    sel.value = target;
+  } else if (fallbackValue) {
+    sel.value = fallbackValue;
+  }
+}
+
+function recalcProjectModalTotal() {
+  const fte = Math.max(0, parseInt(document.getElementById('reviewProjFteCount')?.value, 10) || 0);
+  const cons = Math.max(0, parseInt(document.getElementById('reviewProjConsultantCount')?.value, 10) || 0);
+  const totalEl = document.getElementById('reviewProjTotalHeadcount');
+  if (totalEl) totalEl.value = fte + cons;
+}
+
+function openAddProjectModal() {
+  state.reviewingProjId = null;
+  const modal = document.getElementById('projectReviewModal');
+  if (!modal) return;
+
+  populateProjectAccountDatalist();
+
+  const titleEl = document.getElementById('projReviewModalTitle');
+  const subEl = document.getElementById('projReviewModalSub');
+  const idBadge = document.getElementById('reviewProjIdBadge');
+  const resPreview = document.getElementById('reviewProjResourcesPreview');
+  const btnSave = document.getElementById('btnSaveProjectReview');
+
+  if (titleEl) titleEl.textContent = 'Add New Account / Project';
+  if (subEl) subEl.textContent = 'Create a new account & project engagement with contract, billing, timeline, and delivery details';
+  if (idBadge) idBadge.textContent = 'NEW RECORD';
+  if (resPreview) resPreview.innerHTML = '<span class="text-muted">Resources can be mapped after creation via Roster</span>';
+  if (btnSave) btnSave.innerHTML = '<i class="fas fa-plus"></i> Create Account &amp; Project';
+
+  const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+  setV('reviewProjId', '');
+  setV('reviewProjAccountInput', '');
+  setV('reviewProjNameInput', '');
+  setSelectOrAddOption('reviewProjStatus', 'Active', 'Active');
+  setV('reviewProjManager', 'Balaji G / Rajesh Vedula');
+  setSelectOrAddOption('reviewProjContractType', 'SOW', 'SOW');
+  setSelectOrAddOption('reviewProjBillingGroup', 'OpEx', 'OpEx');
+  setSelectOrAddOption('reviewProjBillingType', 'Billed', 'Billed');
+  setV('reviewProjStartDate', '');
+  setV('reviewProjEndDate', '');
+  setV('reviewProjCalEndDate', '');
+  setV('reviewProjFteCount', 0);
+  setV('reviewProjConsultantCount', 0);
+  setV('reviewProjTotalHeadcount', 0);
+  setV('reviewProjIndustry', '');
+  setV('reviewProjTechStack', 'Salesforce, OmniStudio, Apex, LWC');
+  setV('reviewProjImplDetails', '');
+  setV('reviewProjValueAdd', '');
+  setV('reviewProjRemarks', '');
+
+  modal.classList.add('active');
+  document.getElementById('reviewProjAccountInput')?.focus();
+}
 
 function openProjectReviewModal(projId) {
   const p = state.projects.find(x => x.id.toLowerCase() === projId.toLowerCase());
@@ -2435,34 +2524,55 @@ function openProjectReviewModal(projId) {
   const modal = document.getElementById('projectReviewModal');
   if (!modal) return;
 
-  const setT = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val || '—';
-  };
+  populateProjectAccountDatalist();
 
-  setT('reviewProjAccount', p.account);
-  setT('reviewProjName', p.projectName);
-  setT('reviewProjTimeline', `${p.startDate || 'TBD'} → ${p.calEndDate || p.endDate || 'TBD'}`);
-  setT('reviewProjHeadcount', `${p.totalHeadcount || (p.fteCount + p.consultantCount)} Resources (${p.fteCount || 0} FTE, ${p.consultantCount || 0} Consultants)`);
+  const titleEl = document.getElementById('projReviewModalTitle');
+  const subEl = document.getElementById('projReviewModalSub');
+  const idBadge = document.getElementById('reviewProjIdBadge');
+  const resPreview = document.getElementById('reviewProjResourcesPreview');
+  const btnSave = document.getElementById('btnSaveProjectReview');
 
-  const idInput = document.getElementById('reviewProjId');
-  if (idInput) idInput.value = p.id;
+  if (titleEl) titleEl.textContent = `Edit Account & Project — ${p.projectName}`;
+  if (subEl) subEl.textContent = 'Edit client account, project metadata, timeline, billing, headcount & engagement profile';
+  if (idBadge) idBadge.textContent = p.id;
+  if (btnSave) btnSave.innerHTML = '<i class="fas fa-save"></i> Save Account &amp; Project';
 
-  const statusSelect = document.getElementById('reviewProjStatus');
-  if (statusSelect) {
-    const curStatus = (p.status || 'Active').toLowerCase();
-    if (curStatus === 'closed') statusSelect.value = 'Closed';
-    else if (curStatus === 'review') statusSelect.value = 'Review';
-    else statusSelect.value = 'Active';
+  if (resPreview) {
+    const resList = Array.isArray(p.resources) ? p.resources : [];
+    if (resList.length > 0) {
+      const pills = resList.slice(0, 8).map(r =>
+        `<span class="proj-res-pill" title="${escapeHTML(r.empId || '')} (${escapeHTML(r.empType || '')})">${escapeHTML(r.firstName || r.empId)}</span>`
+      ).join('');
+      const extra = resList.length > 8 ? `<span class="proj-res-pill">+${resList.length - 8} more</span>` : '';
+      resPreview.innerHTML = `<span><strong>${resList.length}</strong> Mapped Resource(s):</span> ${pills}${extra}`;
+    } else {
+      resPreview.innerHTML = '<span class="text-muted">No individual resources mapped directly</span>';
+    }
   }
 
-  const remarksInput = document.getElementById('reviewProjRemarks');
-  if (remarksInput) {
-    remarksInput.value = p.notes || p.remarks || '';
-  }
+  const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+  setV('reviewProjId', p.id);
+  setV('reviewProjAccountInput', p.account || '');
+  setV('reviewProjNameInput', p.projectName || '');
+  setSelectOrAddOption('reviewProjStatus', p.status || 'Active', 'Active');
+  setV('reviewProjManager', p.projectManager || 'Balaji G / Rajesh Vedula');
+  setSelectOrAddOption('reviewProjContractType', p.contractType || 'SOW', 'SOW');
+  setSelectOrAddOption('reviewProjBillingGroup', p.billingGroup || 'OpEx', 'OpEx');
+  setSelectOrAddOption('reviewProjBillingType', p.billingType || 'Billed', 'Billed');
+  setV('reviewProjStartDate', p.startDate || '');
+  setV('reviewProjEndDate', p.endDate || '');
+  setV('reviewProjCalEndDate', p.calEndDate || p.endDate || '');
+  setV('reviewProjFteCount', p.fteCount || 0);
+  setV('reviewProjConsultantCount', p.consultantCount || 0);
+  recalcProjectModalTotal();
+  setV('reviewProjIndustry', p.industryVertical || '');
+  setV('reviewProjTechStack', p.technologyStack || '');
+  setV('reviewProjImplDetails', p.implementationDetails || '');
+  setV('reviewProjValueAdd', p.valueAdd || '');
+  setV('reviewProjRemarks', p.notes || p.remarks || '');
 
   modal.classList.add('active');
-  if (remarksInput) remarksInput.focus();
+  document.getElementById('reviewProjAccountInput')?.focus();
 }
 
 function closeProjectReviewModal() {
@@ -2473,7 +2583,8 @@ function closeProjectReviewModal() {
 
 async function handleProjectReviewSubmit(event) {
   event.preventDefault();
-  if (!state.reviewingProjId) return;
+  const isNew = !state.reviewingProjId;
+  const projId = state.reviewingProjId;
 
   const btnSave = document.getElementById('btnSaveProjectReview');
   if (btnSave) {
@@ -2481,52 +2592,80 @@ async function handleProjectReviewSubmit(event) {
     btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
   }
 
-  const projId = state.reviewingProjId;
-  const newStatus = document.getElementById('reviewProjStatus')?.value || 'Active';
-  const newRemarks = (document.getElementById('reviewProjRemarks')?.value || '').trim();
+  const getV = (id, fallback = '') => (document.getElementById(id)?.value ?? fallback).trim();
+  const fteCount = Math.max(0, parseInt(document.getElementById('reviewProjFteCount')?.value, 10) || 0);
+  const consultantCount = Math.max(0, parseInt(document.getElementById('reviewProjConsultantCount')?.value, 10) || 0);
+  const remarksVal = getV('reviewProjRemarks');
+
+  const payload = {
+    account: getV('reviewProjAccountInput'),
+    projectName: getV('reviewProjNameInput'),
+    status: getV('reviewProjStatus', 'Active'),
+    projectManager: getV('reviewProjManager'),
+    contractType: getV('reviewProjContractType', 'SOW'),
+    billingGroup: getV('reviewProjBillingGroup', 'OpEx'),
+    billingType: getV('reviewProjBillingType', 'Billed'),
+    startDate: getV('reviewProjStartDate'),
+    endDate: getV('reviewProjEndDate'),
+    calEndDate: getV('reviewProjCalEndDate'),
+    fteCount,
+    consultantCount,
+    totalHeadcount: fteCount + consultantCount,
+    industryVertical: getV('reviewProjIndustry'),
+    technologyStack: getV('reviewProjTechStack'),
+    implementationDetails: getV('reviewProjImplDetails'),
+    valueAdd: getV('reviewProjValueAdd'),
+    remarks: remarksVal,
+    notes: remarksVal,
+    _user: state.currentUser,
+    _role: state.currentRole
+  };
 
   try {
-    const res = await fetch(`/api/projects/${encodeURIComponent(projId)}`, {
-      method: 'PUT',
+    const url = isNew ? '/api/projects' : `/api/projects/${encodeURIComponent(projId)}`;
+    const method = isNew ? 'POST' : 'PUT';
+    const res = await fetch(url, {
+      method,
       headers: {
         'Content-Type': 'application/json',
         'x-user-role': state.currentRole,
         'x-user-name': state.currentUser
       },
-      body: JSON.stringify({
-        status: newStatus,
-        remarks: newRemarks,
-        notes: newRemarks,
-        _user: state.currentUser,
-        _role: state.currentRole
-      })
+      body: JSON.stringify(payload)
     });
 
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Failed to update project status');
+      throw new Error(data.error || 'Failed to save project details');
     }
 
-    // Update local state
-    const idx = state.projects.findIndex(p => p.id.toLowerCase() === projId.toLowerCase());
-    if (idx !== -1) {
-      state.projects[idx] = data.project;
+    if (isNew) {
+      state.projects.push(data.project);
+    } else {
+      const idx = state.projects.findIndex(p => p.id.toLowerCase() === projId.toLowerCase());
+      if (idx !== -1) {
+        state.projects[idx] = data.project;
+      }
     }
 
     closeProjectReviewModal();
-    showToast(`Project "${data.project.projectName}" updated to ${newStatus}!`, 'success');
+    showToast(
+      isNew
+        ? `Added "${data.project.projectName}" under ${data.project.account}!`
+        : `Updated "${data.project.projectName}" (${data.project.account})!`,
+      'success'
+    );
 
-    // Re-render projects view and counters
     renderProjects();
     updateNavCounters();
     updateAuditBadgeCount();
 
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error');
   } finally {
     if (btnSave) {
       btnSave.disabled = false;
-      btnSave.innerHTML = `<i class="fas fa-save"></i> Save Project Status`;
+      btnSave.innerHTML = `<i class="fas fa-save"></i> Save Account &amp; Project`;
     }
   }
 }
@@ -3154,7 +3293,7 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
       <div class="candidate-group-row">
         <div class="candidate-group-header">
           <span class="candidate-group-title" style="color: var(--success);">
-            <i class="fas fa-check-circle"></i> Row 1 &bull; Onboarded &amp; Joined (${joinedList.length})
+            <i class="fas fa-check-circle"></i> Onboarded &amp; Joined (${joinedList.length})
           </span>
         </div>
         <div class="candidate-cards-subgrid">
@@ -3170,7 +3309,7 @@ function renderCandidateCards(roleId = 'REQ-001', query = '') {
       <div class="candidate-group-row">
         <div class="candidate-group-header">
           <span class="candidate-group-title" style="color: var(--accent);">
-            <i class="fas fa-calendar-check"></i> Row 2 &bull; Scheduled Interviews (${scheduledList.length})
+            <i class="fas fa-calendar-check"></i> Scheduled Interviews (${scheduledList.length})
           </span>
         </div>
         <div class="candidate-cards-subgrid">
@@ -3350,7 +3489,7 @@ async function handleLoginSubmit(event) {
   } finally {
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Delivery Team</span>`;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In</span>`;
     }
   }
 }
@@ -3386,7 +3525,7 @@ async function loginWithPersona(personaId) {
     }
     if (btnSubmit) {
       btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In to Delivery Team</span>`;
+      btnSubmit.innerHTML = `<i class="fas fa-arrow-right-to-bracket"></i> <span>Sign In</span>`;
     }
   }
 }

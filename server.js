@@ -633,7 +633,80 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // PUT /api/projects/:id - Review and update project status and notes
+    // POST /api/projects - Create new Account / Project record
+    if (pathname === '/api/projects' && req.method === 'POST') {
+      const body = await parseBody(req);
+      const data = loadData();
+      if (!data.projects) data.projects = [];
+
+      const account = (body.account || '').trim();
+      const projectName = (body.projectName || '').trim();
+      if (!account || !projectName) {
+        return sendJSON(res, 400, { error: 'Account and Project Name are required.' });
+      }
+
+      const maxNum = data.projects.reduce((max, p) => {
+        const m = String(p.id || '').match(/(\d+)$/);
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+      }, 0);
+      const newId = `PROJ-${String(maxNum + 1).padStart(3, '0')}`;
+
+      const fteCount = Math.max(0, parseInt(body.fteCount, 10) || 0);
+      const consultantCount = Math.max(0, parseInt(body.consultantCount, 10) || 0);
+      const remarksVal = (body.remarks !== undefined ? body.remarks : body.notes || '').trim();
+
+      const newProject = {
+        id: newId,
+        account,
+        projectName,
+        projectManager: (body.projectManager || 'Balaji G / Rajesh Vedula').trim(),
+        status: (body.status || 'Active').trim(),
+        startDate: (body.startDate || '').trim(),
+        endDate: (body.endDate || '').trim(),
+        calEndDate: (body.calEndDate || body.endDate || '').trim(),
+        contractType: (body.contractType || 'SOW').trim(),
+        billingGroup: (body.billingGroup || 'OpEx').trim(),
+        billingType: (body.billingType || 'Billed').trim(),
+        fteCount,
+        consultantCount,
+        totalHeadcount: fteCount + consultantCount,
+        industryVertical: (body.industryVertical || '').trim(),
+        implementationDetails: (body.implementationDetails || '').trim(),
+        technologyStack: (body.technologyStack || '').trim(),
+        valueAdd: (body.valueAdd || '').trim(),
+        remarks: remarksVal,
+        notes: remarksVal,
+        resources: []
+      };
+
+      data.projects.push(newProject);
+      saveData(data);
+
+      recordAuditLog({
+        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        entityType: 'Project',
+        entityId: newProject.id,
+        entityName: `${newProject.account} / ${newProject.projectName}`,
+        action: 'CREATE',
+        changes: [
+          { field: 'account', oldValue: '', newValue: newProject.account },
+          { field: 'projectName', oldValue: '', newValue: newProject.projectName },
+          { field: 'status', oldValue: '', newValue: newProject.status }
+        ],
+        summary: `Created new project ${newProject.projectName} under ${newProject.account}`
+      });
+
+      return sendJSON(res, 201, {
+        message: 'Account / Project created successfully',
+        project: newProject,
+        activeCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'active').length,
+        reviewCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'review').length,
+        closedCount: data.projects.filter(p => (p.status || '').toLowerCase() === 'closed').length
+      });
+    }
+
+    // PUT /api/projects/:id - Update all account/project fields, status and notes
     if (pathname.startsWith('/api/projects/') && req.method === 'PUT') {
       const projId = decodeURIComponent(pathname.replace('/api/projects/', '')).trim();
       const body = await parseBody(req);
@@ -649,35 +722,64 @@ const server = http.createServer(async (req, res) => {
       const rawStatus = body.status ? body.status.trim() : existing.status;
       const status = validStatuses.find(s => s.toLowerCase() === rawStatus.toLowerCase()) || rawStatus;
 
+      const { _user, _role, ...cleanBody } = body;
+      const fteCount = body.fteCount !== undefined ? Math.max(0, parseInt(body.fteCount, 10) || 0) : (existing.fteCount || 0);
+      const consultantCount = body.consultantCount !== undefined ? Math.max(0, parseInt(body.consultantCount, 10) || 0) : (existing.consultantCount || 0);
+      const remarksVal = body.remarks !== undefined ? body.remarks.trim() : (body.notes !== undefined ? body.notes.trim() : (existing.remarks || existing.notes || ''));
+
       const updated = {
         ...existing,
-        ...body,
+        ...cleanBody,
         id: existing.id,
+        account: body.account !== undefined ? body.account.trim() : existing.account,
+        projectName: body.projectName !== undefined ? body.projectName.trim() : existing.projectName,
+        projectManager: body.projectManager !== undefined ? body.projectManager.trim() : (existing.projectManager || ''),
         status,
-        remarks: body.remarks !== undefined ? body.remarks.trim() : (existing.remarks || ''),
-        notes: body.notes !== undefined ? body.notes.trim() : (existing.notes || existing.remarks || '')
+        contractType: body.contractType !== undefined ? body.contractType.trim() : (existing.contractType || 'SOW'),
+        billingGroup: body.billingGroup !== undefined ? body.billingGroup.trim() : (existing.billingGroup || 'OpEx'),
+        billingType: body.billingType !== undefined ? body.billingType.trim() : (existing.billingType || 'Billed'),
+        startDate: body.startDate !== undefined ? body.startDate.trim() : (existing.startDate || ''),
+        endDate: body.endDate !== undefined ? body.endDate.trim() : (existing.endDate || ''),
+        calEndDate: body.calEndDate !== undefined ? body.calEndDate.trim() : (existing.calEndDate || ''),
+        fteCount,
+        consultantCount,
+        totalHeadcount: fteCount + consultantCount,
+        industryVertical: body.industryVertical !== undefined ? body.industryVertical.trim() : (existing.industryVertical || ''),
+        technologyStack: body.technologyStack !== undefined ? body.technologyStack.trim() : (existing.technologyStack || ''),
+        implementationDetails: body.implementationDetails !== undefined ? body.implementationDetails.trim() : (existing.implementationDetails || ''),
+        valueAdd: body.valueAdd !== undefined ? body.valueAdd.trim() : (existing.valueAdd || ''),
+        remarks: remarksVal,
+        notes: remarksVal
       };
 
       data.projects[projIdx] = updated;
       saveData(data);
 
-      const projChanges = [];
-      if (existing.status !== updated.status) {
-        projChanges.push({ field: 'status', oldValue: existing.status, newValue: updated.status });
-      }
-      if ((existing.notes || '') !== (updated.notes || '')) {
-        projChanges.push({ field: 'notes', oldValue: existing.notes || '', newValue: updated.notes || '' });
-      }
+      const trackedFields = [
+        'account', 'projectName', 'status', 'projectManager',
+        'contractType', 'billingGroup', 'billingType',
+        'startDate', 'endDate', 'calEndDate',
+        'fteCount', 'consultantCount', 'industryVertical',
+        'technologyStack', 'implementationDetails', 'valueAdd', 'notes'
+      ];
+      const projChanges = trackedFields.reduce((acc, f) => {
+        const oldV = existing[f] !== undefined && existing[f] !== null ? String(existing[f]) : '';
+        const newV = updated[f] !== undefined && updated[f] !== null ? String(updated[f]) : '';
+        if (oldV !== newV) {
+          acc.push({ field: f, oldValue: oldV, newValue: newV });
+        }
+        return acc;
+      }, []);
 
       recordAuditLog({
-        user: body._user || req.headers['x-user-name'] || 'Rajesh Vedula',
-        role: body._role || req.headers['x-user-role'] || 'Delivery',
+        user: _user || req.headers['x-user-name'] || 'Rajesh Vedula',
+        role: _role || req.headers['x-user-role'] || 'Delivery',
         entityType: 'Project',
         entityId: updated.id,
         entityName: `${updated.account} / ${updated.projectName}`,
         action: existing.status !== updated.status ? 'STATUS_CHANGE' : 'UPDATE',
         changes: projChanges,
-        summary: `Project review updated: Status set to ${updated.status} for ${updated.projectName}`
+        summary: `Updated project ${updated.projectName} (${updated.account}) — ${projChanges.length || 0} field(s) updated`
       });
 
       return sendJSON(res, 200, {

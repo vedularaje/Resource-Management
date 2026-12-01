@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261201_v4">
+  <link rel="stylesheet" href="/styles.css?v=20261201_v5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,7 +71,7 @@
 
           <button type="submit" class="btn btn-primary btn-block btn-login-submit" id="btnLoginSubmit">
             <i class="fas fa-arrow-right-to-bracket"></i>
-            <span>Sign In to Delivery Team</span>
+            <span>Sign In</span>
           </button>
         </form>
 
@@ -636,7 +636,13 @@
 
       <!-- ================= PAGE 4: PROJECTS REPO ================= -->
       <section class="page" id="page-projects">
-        <div class="page-title-bar" style="justify-content: flex-end; padding: 2px 0 10px;">
+        <div class="page-title-bar" style="justify-content: space-between; align-items: center; padding: 2px 0 10px;">
+          <div class="projects-actions-left" style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddProject" onclick="openAddProjectModal()">
+              <i class="fas fa-plus"></i>
+              <span>Add Account / Project</span>
+            </button>
+          </div>
           <div class="project-summary-badges">
             <span class="badge badge-active" id="projActiveCount">47 Active Projects</span>
             <span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d;" id="projReviewCount"><i class="fas fa-clock"></i> 8 Needs Review</span>
@@ -656,23 +662,12 @@
             </div>
             <div class="project-chart-controls">
               <div class="chart-mode-pill-group">
-                <button type="button" class="chart-pill-btn active" id="btnChartModeProject" onclick="setProjectChartGrouping('project')">
-                  <i class="fas fa-folder"></i> By Project
-                </button>
-                <button type="button" class="chart-pill-btn" id="btnChartModeAccount" onclick="setProjectChartGrouping('account')">
+                <button type="button" class="chart-pill-btn active" id="btnChartModeAccount" onclick="setProjectChartGrouping('account')">
                   <i class="fas fa-building"></i> By Account
                 </button>
-              </div>
-              <div class="project-chart-kpis">
-                <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:600;" title="Total Billed Delivery Engineers">
-                  <i class="fas fa-check-circle"></i> <strong id="projChartBilledCount">43</strong> Billed
-                </span>
-                <span class="badge" style="background:#f3e8ff; color:#6b21a8; font-weight:600;" title="Total Mapped Delivery Engineers">
-                  <i class="fas fa-link"></i> <strong id="projChartMappedCount">3</strong> Mapped
-                </span>
-                <span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:600;" title="Total Bench Delivery Engineers">
-                  <i class="fas fa-user-clock"></i> <strong id="projChartBenchCount">4</strong> Bench
-                </span>
+                <button type="button" class="chart-pill-btn" id="btnChartModeProject" onclick="setProjectChartGrouping('project')">
+                  <i class="fas fa-folder"></i> By Project
+                </button>
               </div>
               <button type="button" class="btn btn-xs btn-outline" id="btnToggleChartCollapse" onclick="toggleProjectChartCollapse()" title="Minimize / Expand Summary Chart">
                 <i class="fas fa-chevron-up" id="chartCollapseIcon"></i>
@@ -680,8 +675,10 @@
             </div>
           </div>
           <div class="project-chart-body" id="projectChartBody">
-            <div class="project-chart-canvas-wrap">
-              <canvas id="projectResourceChart"></canvas>
+            <div class="project-chart-scroll">
+              <div class="project-chart-canvas-wrap" id="projectChartCanvasWrap">
+                <canvas id="projectResourceChart"></canvas>
+              </div>
             </div>
             <div class="project-chart-footer">
               <span class="chart-hint-text"><i class="fas fa-mouse-pointer text-primary"></i> Click any project or account bar to filter the repository table below.</span>
@@ -720,6 +717,7 @@
               <label>Billing Type:</label>
               <select id="projFilterType" onchange="applyProjectFilters()">
                 <option value="All">All Types</option>
+                <option value="Billed">Billed</option>
                 <option value="T&M">T&M</option>
                 <option value="Fixed Bid">Fixed Bid</option>
                 <option value="Bench">Bench / Internal</option>
@@ -810,7 +808,6 @@
           </div>
           <div class="project-summary-badges" style="display: flex; gap: 8px; align-items: center;">
             <span class="badge" style="background:#e0f2fe; color:#0369a1;"><i class="fas fa-user-tie"></i> Hiring Mgr: Rajesh Vedula</span>
-            <span class="badge" style="background:#f1f5f9; color:#475569;"><i class="fas fa-file-excel"></i> Source: Technology_Hiring_Updates.xlsx</span>
           </div>
         </div>
 
@@ -1444,15 +1441,15 @@
     </div>
   </div>
 
-  <!-- ================= PROJECT REVIEW & STATUS UPDATE MODAL ================= -->
+  <!-- ================= ACCOUNT & PROJECT EDIT / ADD MODAL ================= -->
   <div class="modal-backdrop" id="projectReviewModal">
-    <div class="modal-dialog modal-md">
+    <div class="modal-dialog modal-lg">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <div class="modal-icon-badge" style="background:#fef3c7; color:#b45309;"><i class="fas fa-clipboard-check"></i></div>
+          <div class="modal-icon-badge" style="background:#e0e7ff; color:var(--primary);"><i class="fas fa-folder-open"></i></div>
           <div>
-            <h2 class="modal-title" id="projReviewModalTitle">Review Project Status</h2>
-            <p class="modal-sub">Review project duration, mapped resources, and update operational status or notes</p>
+            <h2 class="modal-title" id="projReviewModalTitle">Edit Account &amp; Project Details</h2>
+            <p class="modal-sub" id="projReviewModalSub">Edit client account, project metadata, timeline, billing, headcount &amp; engagement profile</p>
           </div>
         </div>
         <button class="icon-btn modal-close-btn" onclick="closeProjectReviewModal()" aria-label="Close modal">
@@ -1461,35 +1458,150 @@
       </div>
 
       <form id="projectReviewForm" onsubmit="handleProjectReviewSubmit(event)">
-        <div class="modal-body">
+        <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
           <input type="hidden" id="reviewProjId">
-          <div class="detail-grid-2" style="margin-bottom: 16px; background:var(--neutral-50); padding:12px; border-radius:var(--radius-md); border:1px solid var(--neutral-200);">
-            <div class="detail-row">Account: <strong id="reviewProjAccount">PGIM</strong></div>
-            <div class="detail-row">Project: <strong id="reviewProjName">PGIM</strong></div>
-            <div class="detail-row">Timeline: <strong id="reviewProjTimeline">2025-08-01 &rarr; 2026-12-31</strong></div>
-            <div class="detail-row">Headcount: <strong id="reviewProjHeadcount">12 Resources</strong></div>
+
+          <!-- Record Identity & Mapped Resources Strip -->
+          <div class="proj-modal-meta-strip" id="projModalMetaStrip">
+            <span class="badge" style="background:#e0e7ff; color:var(--primary-dark); font-family: 'JetBrains Mono', monospace;" id="reviewProjIdBadge">PROJ-001</span>
+            <div class="proj-modal-resources" id="reviewProjResourcesPreview"></div>
           </div>
 
-          <div class="form-group full-width" style="margin-bottom: 14px;">
-            <label for="reviewProjStatus" style="font-weight: 600;">Project Status <span class="required">*</span></label>
-            <select id="reviewProjStatus" required class="form-select" style="font-size: 13.5px; padding: 8px 12px; width: 100%; border-radius: 6px; border: 1px solid var(--neutral-300);">
-              <option value="Active">Active (Ongoing Engagement)</option>
-              <option value="Review">Review (Calculated End Date Reached / Pending Decision)</option>
-              <option value="Closed">Closed (Concluded / No Longer Active)</option>
-            </select>
-            <span class="form-hint">Mark as Closed if project is no longer active, or Active if extended.</span>
+          <datalist id="projAccountSuggestions"></datalist>
+
+          <!-- Section 1: Account & Project Identification -->
+          <div class="form-section-title" style="margin-top: 8px;">1. Account &amp; Project Governance</div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reviewProjAccountInput">Account / Client <span class="required">*</span></label>
+              <input type="text" id="reviewProjAccountInput" list="projAccountSuggestions" required placeholder="e.g. PGIM, Salesforce, Cognizant">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjNameInput">Project Name <span class="required">*</span></label>
+              <input type="text" id="reviewProjNameInput" required placeholder="e.g. CanadaLife, Manulife - GA">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjStatus">Project Status <span class="required">*</span></label>
+              <select id="reviewProjStatus" required>
+                <option value="Active">Active (Ongoing Engagement)</option>
+                <option value="Review">Review (End Date Reached / Pending Decision)</option>
+                <option value="Closed">Closed (Concluded / Inactive)</option>
+                <option value="Pipeline">Pipeline (Upcoming)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjManager">Project Manager</label>
+              <input type="text" id="reviewProjManager" placeholder="e.g. Balaji G / Rajesh Vedula">
+            </div>
           </div>
 
-          <div class="form-group full-width">
-            <label for="reviewProjRemarks" style="font-weight: 600;">Project Remarks &amp; Manager Review Notes</label>
-            <textarea id="reviewProjRemarks" rows="3" placeholder="Add renewal notes, extension status, reason for closing, or SOW updates..." style="font-size: 13px; width: 100%; border-radius: 6px; border: 1px solid var(--neutral-300); padding: 8px; font-family: inherit;"></textarea>
+          <!-- Section 2: Contract, Billing & Timeline -->
+          <div class="form-section-title">2. Contract, Billing &amp; Timeline</div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="reviewProjContractType">Contract Type</label>
+              <select id="reviewProjContractType">
+                <option value="SOW">SOW</option>
+                <option value="PO">PO</option>
+                <option value="T&M">T&amp;M</option>
+                <option value="Fixed Bid">Fixed Bid</option>
+                <option value="Retainer">Retainer</option>
+                <option value="Internal">Internal</option>
+                <option value="N/A">N/A</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjBillingGroup">Billing Group</label>
+              <select id="reviewProjBillingGroup">
+                <option value="OpEx">OpEx</option>
+                <option value="CapEx">CapEx</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjBillingType">Billing Type</label>
+              <select id="reviewProjBillingType">
+                <option value="Billed">Billed</option>
+                <option value="Mapped">Mapped</option>
+                <option value="Bench">Bench</option>
+                <option value="T&amp;M">T&amp;M</option>
+                <option value="Fixed Bid">Fixed Bid</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjStartDate">Start Date</label>
+              <input type="date" id="reviewProjStartDate">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjEndDate">Contract End Date</label>
+              <input type="date" id="reviewProjEndDate">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjCalEndDate">Calculated End Date</label>
+              <input type="date" id="reviewProjCalEndDate">
+            </div>
+          </div>
+
+          <!-- Section 3: Headcount & Staffing Mix -->
+          <div class="form-section-title">3. Headcount &amp; Staffing Mix</div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="reviewProjFteCount">FTE Count</label>
+              <input type="number" id="reviewProjFteCount" min="0" value="0" oninput="recalcProjectModalTotal()">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjConsultantCount">Consultant Count</label>
+              <input type="number" id="reviewProjConsultantCount" min="0" value="0" oninput="recalcProjectModalTotal()">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjTotalHeadcount">Total Headcount</label>
+              <input type="number" id="reviewProjTotalHeadcount" min="0" value="0" readonly style="background: var(--neutral-100); font-weight: 700;">
+            </div>
+          </div>
+
+          <!-- Section 4: Engagement Description & Notes -->
+          <div class="form-section-title">4. Engagement Details &amp; Notes</div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reviewProjIndustry">Industry Vertical</label>
+              <input type="text" id="reviewProjIndustry" placeholder="e.g. Financial Services & IT, Enterprise Cloud">
+            </div>
+
+            <div class="form-group">
+              <label for="reviewProjTechStack">Technology Stack</label>
+              <input type="text" id="reviewProjTechStack" placeholder="e.g. Salesforce, OmniStudio, Apex, LWC">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="reviewProjImplDetails">Implementation Details</label>
+              <textarea id="reviewProjImplDetails" rows="2" placeholder="Describe project scope, modules, and architecture..."></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="reviewProjValueAdd">Value Add</label>
+              <textarea id="reviewProjValueAdd" rows="2" placeholder="Key business outcomes, automations, or value delivered..."></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="reviewProjRemarks">Remarks / Manager Review Notes</label>
+              <textarea id="reviewProjRemarks" rows="2" placeholder="SOW renewal updates, extension status, or operational comments..."></textarea>
+            </div>
           </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeProjectReviewModal()">Cancel</button>
           <button type="submit" class="btn btn-primary" id="btnSaveProjectReview">
-            <i class="fas fa-save"></i> Save Project Status
+            <i class="fas fa-save"></i> Save Account &amp; Project
           </button>
         </div>
       </form>
@@ -1504,7 +1616,7 @@
           <div class="modal-icon-badge" style="background:#e0e7ff; color:var(--primary);"><i class="fas fa-table-list"></i></div>
           <div>
             <h2 class="modal-title">Manage Hiring Profiles &amp; Requisitions (Excel Grid)</h2>
-            <p class="modal-sub">Aligned directly with <code>Technology_Hiring_Updates.xlsx</code> &bull; 19 Funnel Columns &bull; Edit open positions, interview stages, and candidate logs</p>
+            <p class="modal-sub">19 Funnel Columns &bull; Edit open positions, interview stages, and candidate logs</p>
           </div>
         </div>
         <div class="modal-header-actions" style="display: flex; align-items: center; gap: 8px;">
@@ -1778,6 +1890,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261201_v4"></script>
+  <script src="/app.js?v=20261201_v5"></script>
 </body>
 </html>
