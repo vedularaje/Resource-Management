@@ -14,6 +14,29 @@ function isLeadership(eng) {
   return eng.practiceShort === 'Leadership' || eng.billingStatus === 'Leadership';
 }
 
+function roundCap(val) {
+  return Number(Number(val || 0).toFixed(2));
+}
+
+function normalizeEmployeeAllocations(eng) {
+  if (eng && Array.isArray(eng.allocations) && eng.allocations.length > 0) {
+    return eng.allocations.map(a => ({
+      account: (a.account || 'Bench').trim(),
+      projectAssignment: (a.projectAssignment || 'Bench / Unassigned').trim(),
+      billingStatus: (a.billingStatus || 'Bench').trim(),
+      allocationPct: Math.max(0, Math.min(100, Number(a.allocationPct) || 0))
+    }));
+  }
+  return [
+    {
+      account: ((eng && eng.account) || 'Bench').trim(),
+      projectAssignment: ((eng && eng.projectAssignment) || 'Bench / Unassigned').trim(),
+      billingStatus: (eng && eng.billingStatus) || 'Bench',
+      allocationPct: 100
+    }
+  ];
+}
+
 function matchesAccount(projectAssignment, accountFilter) {
   const proj = (projectAssignment || '').toLowerCase();
   const key = accountFilter.toLowerCase().trim();
@@ -29,15 +52,22 @@ function filterEngineers(employees, query = {}) {
 
   if (query.search) {
     const s = query.search.toLowerCase().trim();
-    engineers = engineers.filter(e =>
-      (e.fullName && e.fullName.toLowerCase().includes(s)) ||
-      (e.employeeId && e.employeeId.toLowerCase().includes(s)) ||
-      (e.email && e.email.toLowerCase().includes(s)) ||
-      (e.projectAssignment && e.projectAssignment.toLowerCase().includes(s)) ||
-      (e.keySkills && e.keySkills.toLowerCase().includes(s)) ||
-      (e.location && e.location.toLowerCase().includes(s)) ||
-      (e.practice && e.practice.toLowerCase().includes(s))
-    );
+    engineers = engineers.filter(e => {
+      const allocText = normalizeEmployeeAllocations(e)
+        .map(a => `${a.account} ${a.projectAssignment} ${a.billingStatus}`)
+        .join(' ')
+        .toLowerCase();
+      return (
+        (e.fullName && e.fullName.toLowerCase().includes(s)) ||
+        (e.employeeId && e.employeeId.toLowerCase().includes(s)) ||
+        (e.email && e.email.toLowerCase().includes(s)) ||
+        (e.projectAssignment && e.projectAssignment.toLowerCase().includes(s)) ||
+        (e.keySkills && e.keySkills.toLowerCase().includes(s)) ||
+        (e.location && e.location.toLowerCase().includes(s)) ||
+        (e.practice && e.practice.toLowerCase().includes(s)) ||
+        allocText.includes(s)
+      );
+    });
   }
 
   if (query.practice && query.practice !== 'All') {
@@ -50,13 +80,30 @@ function filterEngineers(employees, query = {}) {
     engineers = engineers.filter(e => (e.workplace || '').toLowerCase() === query.workplace.toLowerCase());
   }
   if (query.billingStatus && query.billingStatus !== 'All') {
-    engineers = engineers.filter(e => (e.billingStatus || '').toLowerCase() === query.billingStatus.toLowerCase());
+    const targetBilling = query.billingStatus.toLowerCase();
+    engineers = engineers.filter(e => {
+      if ((e.billingStatus || '').toLowerCase() === targetBilling) return true;
+      const allocs = normalizeEmployeeAllocations(e);
+      if (allocs.some(a => a.allocationPct > 0 && (a.billingStatus || '').toLowerCase() === targetBilling)) return true;
+      if (targetBilling === 'bench') {
+        const allocatedPct = allocs.reduce((sum, a) => sum + (Number(a.allocationPct) || 0), 0);
+        if (allocatedPct < 100) return true;
+      }
+      return false;
+    });
   }
   if (query.account && query.account !== 'All') {
-    engineers = engineers.filter(e => 
-      (e.account && e.account.toLowerCase().includes(query.account.toLowerCase())) ||
-      matchesAccount(e.projectAssignment, query.account)
-    );
+    const targetAcc = query.account.toLowerCase();
+    engineers = engineers.filter(e => {
+      if ((e.account && e.account.toLowerCase().includes(targetAcc)) || matchesAccount(e.projectAssignment, query.account)) {
+        return true;
+      }
+      const allocs = normalizeEmployeeAllocations(e);
+      return allocs.some(a =>
+        a.allocationPct > 0 &&
+        (a.account.toLowerCase().includes(targetAcc) || matchesAccount(a.projectAssignment, query.account))
+      );
+    });
   }
 
   return engineers;
@@ -76,12 +123,36 @@ function computeDashboardStats(engineers, monthList = [], projects = [], query =
 
   const practiceBreakdown = {};
   const locationBreakdown = {};
-  const billingBreakdown = {};
+  const billingBreakdown = { Billed: 0, Mapped: 0, Bench: 0 };
+
+  let billedFTE = 0;
+  let mappedFTE = 0;
+  let benchFTE = 0;
 
   deliveryPool.forEach(eng => {
     practiceBreakdown[eng.practiceShort] = (practiceBreakdown[eng.practiceShort] || 0) + 1;
-    billingBreakdown[eng.billingStatus] = (billingBreakdown[eng.billingStatus] || 0) + 1;
+    const allocs = normalizeEmployeeAllocations(eng);
+    let engPctSum = 0;
+    allocs.forEach(a => {
+      const pct = Math.max(0, Math.min(100, Number(a.allocationPct) || 0));
+      const weight = pct / 100;
+      engPctSum += pct;
+      const st = (a.billingStatus || '').toLowerCase();
+      if (st === 'billed') billedFTE += weight;
+      else if (st === 'mapped') mappedFTE += weight;
+      else benchFTE += weight;
+    });
+    if (engPctSum < 100) {
+      benchFTE += (100 - engPctSum) / 100;
+    }
   });
+
+  const billedCount = roundCap(billedFTE);
+  const mappedCount = roundCap(mappedFTE);
+  const benchCount = roundCap(benchFTE);
+  billingBreakdown.Billed = billedCount;
+  billingBreakdown.Mapped = mappedCount;
+  billingBreakdown.Bench = benchCount;
 
   let totalCerts = 0;
   const certTrackCounts = {};
@@ -99,9 +170,6 @@ function computeDashboardStats(engineers, monthList = [], projects = [], query =
 
   const onsiteCount = engineers.filter(e => e.workplace === 'Onsite').length;
   const offshoreCount = engineers.filter(e => e.workplace === 'Offshore').length;
-  const billedCount = deliveryPool.filter(e => e.billingStatus === 'Billed').length;
-  const mappedCount = deliveryPool.filter(e => e.billingStatus === 'Mapped').length;
-  const benchCount = deliveryPool.filter(e => e.billingStatus === 'Bench').length;
 
   // Monthly capacity trend filtered strictly to 2026 YTD (Jan-26 to present) without Leadership
   const months2026 = monthList.filter(m => m.endsWith('-26'));
@@ -193,6 +261,7 @@ function computeDashboardStats(engineers, monthList = [], projects = [], query =
 
 module.exports = {
   isLeadership,
+  normalizeEmployeeAllocations,
   filterEngineers,
   computeDashboardStats
 };

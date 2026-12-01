@@ -41,6 +41,7 @@
     },
     "billingBreakdown": {
       "Billed": 45,
+      "Mapped": 0,
       "Bench": 5
     },
     "certTrackCounts": {
@@ -387,7 +388,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US002",
@@ -539,7 +549,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US003",
@@ -721,7 +740,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US005",
@@ -861,7 +889,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US006",
@@ -965,7 +1002,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US007",
@@ -1099,7 +1145,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US008",
@@ -1275,7 +1330,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0011",
@@ -1409,7 +1473,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0015",
@@ -1507,7 +1580,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Zensar",
+          "projectAssignment": "Cynegry",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0017",
@@ -1659,7 +1741,16 @@
         "May-26": 120
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Zensar",
+          "projectAssignment": "Cynegry",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0019",
@@ -1752,7 +1843,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue5Green",
+          "projectAssignment": "Practice Leadership",
+          "billingStatus": "Leadership",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0022",
@@ -1844,7 +1944,16 @@
         "May-26": 19
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0025",
@@ -1966,7 +2075,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0030",
@@ -2184,7 +2302,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue Gamma",
+          "projectAssignment": "Blue Gamma",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0031",
@@ -2306,7 +2433,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0045",
@@ -2452,7 +2588,16 @@
         "May-26": 140
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0046",
@@ -2568,7 +2713,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0052",
@@ -2696,7 +2850,16 @@
         "May-26": 160
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0059",
@@ -2890,7 +3053,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0061",
@@ -3030,7 +3202,16 @@
         "May-26": 18
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0062",
@@ -3152,7 +3333,16 @@
         "May-26": 136
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "OrthoTech",
+          "projectAssignment": "OrthoTech",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0064",
@@ -3250,7 +3440,16 @@
         "May-26": 192
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "AJG",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0065",
@@ -3402,7 +3601,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0067",
@@ -3566,7 +3774,16 @@
         "May-26": 168
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Centene",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0068",
@@ -3688,7 +3905,16 @@
         "May-26": 136
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0069",
@@ -3864,7 +4090,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0070",
@@ -3942,7 +4177,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0073",
@@ -4064,7 +4308,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0074",
@@ -4216,7 +4469,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue Gamma",
+          "projectAssignment": "Blue Gamma",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0075",
@@ -4344,7 +4606,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "NBME",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0093",
@@ -4466,7 +4737,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "LUWA",
+          "projectAssignment": "LUWA",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0094",
@@ -4582,7 +4862,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0095",
@@ -4716,7 +5005,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0096",
@@ -4838,7 +5136,16 @@
         "May-26": 172
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "AJG",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0097",
@@ -4936,7 +5243,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0102",
@@ -5064,7 +5380,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0104",
@@ -5198,7 +5523,16 @@
         "May-26": 168
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0105",
@@ -5326,7 +5660,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0107",
@@ -5404,7 +5747,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0108",
@@ -5526,7 +5878,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0111",
@@ -5648,7 +6009,16 @@
         "May-26": 176
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0112",
@@ -5788,7 +6158,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0115",
@@ -5934,7 +6313,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0121",
@@ -6012,7 +6400,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0127",
@@ -6116,7 +6513,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0129",
@@ -6188,7 +6594,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0130",
@@ -6268,7 +6683,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0131",
@@ -6340,7 +6764,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0132",
@@ -6412,7 +6845,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0134",
@@ -6484,7 +6926,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0135",
@@ -6556,7 +7007,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     }
   ],
   "allEmployees": [
@@ -6728,7 +7188,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US002",
@@ -6880,7 +7349,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US003",
@@ -7062,7 +7540,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US005",
@@ -7202,7 +7689,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US006",
@@ -7306,7 +7802,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US007",
@@ -7440,7 +7945,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US008",
@@ -7616,7 +8130,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0001",
@@ -7677,7 +8200,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0011",
@@ -7811,7 +8343,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0012",
@@ -7872,7 +8413,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0015",
@@ -7970,7 +8520,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Zensar",
+          "projectAssignment": "Cynegry",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0017",
@@ -8122,7 +8681,16 @@
         "May-26": 120
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Zensar",
+          "projectAssignment": "Cynegry",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0019",
@@ -8215,7 +8783,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue5Green",
+          "projectAssignment": "Practice Leadership",
+          "billingStatus": "Leadership",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0022",
@@ -8307,7 +8884,16 @@
         "May-26": 19
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0025",
@@ -8429,7 +9015,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0030",
@@ -8647,7 +9242,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue Gamma",
+          "projectAssignment": "Blue Gamma",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0031",
@@ -8769,7 +9373,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0032",
@@ -8838,7 +9451,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0041",
@@ -8899,7 +9521,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0045",
@@ -9045,7 +9676,16 @@
         "May-26": 140
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0046",
@@ -9161,7 +9801,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0050",
@@ -9222,7 +9871,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0052",
@@ -9350,7 +10008,16 @@
         "May-26": 160
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0053",
@@ -9411,7 +10078,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0056",
@@ -9472,7 +10148,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0059",
@@ -9666,7 +10351,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0061",
@@ -9806,7 +10500,16 @@
         "May-26": 18
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0062",
@@ -9928,7 +10631,16 @@
         "May-26": 136
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "OrthoTech",
+          "projectAssignment": "OrthoTech",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0064",
@@ -10026,7 +10738,16 @@
         "May-26": 192
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "AJG",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0065",
@@ -10178,7 +10899,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0067",
@@ -10342,7 +11072,16 @@
         "May-26": 168
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Centene",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0068",
@@ -10464,7 +11203,16 @@
         "May-26": 136
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0069",
@@ -10640,7 +11388,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0070",
@@ -10718,7 +11475,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0073",
@@ -10840,7 +11606,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0074",
@@ -10992,7 +11767,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Blue Gamma",
+          "projectAssignment": "Blue Gamma",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0075",
@@ -11120,7 +11904,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "NBME",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0083",
@@ -11181,7 +11974,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0084",
@@ -11242,7 +12044,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0089",
@@ -11303,7 +12114,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0090",
@@ -11449,7 +12269,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Internal",
+          "projectAssignment": "Internal Platform",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0093",
@@ -11571,7 +12400,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "LUWA",
+          "projectAssignment": "LUWA",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0094",
@@ -11687,7 +12525,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0095",
@@ -11821,7 +12668,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0096",
@@ -11943,7 +12799,16 @@
         "May-26": 172
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "AJG",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0097",
@@ -12041,7 +12906,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "Manulife - GA",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0102",
@@ -12169,7 +13043,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0104",
@@ -12303,7 +13186,16 @@
         "May-26": 168
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0105",
@@ -12431,7 +13323,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0107",
@@ -12509,7 +13410,16 @@
         "May-26": 152
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Natixis",
+          "projectAssignment": "Natixis",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0108",
@@ -12631,7 +13541,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0110",
@@ -12692,7 +13611,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0111",
@@ -12814,7 +13742,16 @@
         "May-26": 176
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0112",
@@ -12954,7 +13891,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0114",
@@ -13015,7 +13961,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0115",
@@ -13161,7 +14116,16 @@
         "May-26": 184
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Salesforce",
+          "projectAssignment": "Axis Bank",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0119",
@@ -13222,7 +14186,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0120",
@@ -13283,7 +14256,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0121",
@@ -13361,7 +14343,16 @@
         "May-26": 56
       },
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0122",
@@ -13422,7 +14413,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0125",
@@ -13477,7 +14477,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0126",
@@ -13532,7 +14541,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0127",
@@ -13636,7 +14654,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0128",
@@ -13691,7 +14718,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0129",
@@ -13763,7 +14799,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0130",
@@ -13843,7 +14888,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0131",
@@ -13915,7 +14969,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0132",
@@ -13987,7 +15050,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Cognizant",
+          "projectAssignment": "CanadaLife",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0133",
@@ -14042,7 +15114,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0134",
@@ -14114,7 +15195,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0135",
@@ -14186,7 +15276,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": true
+      "isActive": true,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US004",
@@ -14258,7 +15357,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US008",
@@ -14434,7 +15542,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "PGIM",
+          "projectAssignment": "PGIM",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US009",
@@ -14506,7 +15623,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US010",
@@ -14578,7 +15704,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0002",
@@ -14633,7 +15768,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0009",
@@ -14688,7 +15832,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0016",
@@ -14743,7 +15896,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0018",
@@ -14798,7 +15960,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0024",
@@ -14853,7 +16024,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0027",
@@ -14908,7 +16088,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0028",
@@ -14983,7 +16172,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0033",
@@ -15038,7 +16236,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0034",
@@ -15093,7 +16300,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0034",
@@ -15148,7 +16364,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US006",
@@ -15252,7 +16477,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0042",
@@ -15374,7 +16608,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0043",
@@ -15429,7 +16672,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0044",
@@ -15484,7 +16736,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0047",
@@ -15539,7 +16800,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0048",
@@ -15608,7 +16878,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0051",
@@ -15663,7 +16942,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0054",
@@ -15718,7 +17006,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0055",
@@ -15787,7 +17084,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0057",
@@ -15842,7 +17148,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0058",
@@ -15897,7 +17212,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0060",
@@ -16037,7 +17361,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0063",
@@ -16098,7 +17431,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0066",
@@ -16208,7 +17550,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0071",
@@ -16366,7 +17717,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Internal",
+          "projectAssignment": "Internal Platform",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0072",
@@ -16421,7 +17781,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US005",
@@ -16561,7 +17930,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0077",
@@ -16639,7 +18017,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0078",
@@ -16761,7 +18148,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0079",
@@ -16847,7 +18243,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "US007",
@@ -16981,7 +18386,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Oregon",
+          "projectAssignment": "Oregon",
+          "billingStatus": "Billed",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0081",
@@ -17036,7 +18450,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0085",
@@ -17091,7 +18514,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0086",
@@ -17201,7 +18633,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0088",
@@ -17279,7 +18720,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0091",
@@ -17395,7 +18845,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0092",
@@ -17467,7 +18926,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0098",
@@ -17539,7 +19007,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0099",
@@ -17617,7 +19094,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0100",
@@ -17672,7 +19158,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0101",
@@ -17744,7 +19239,16 @@
       },
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0103",
@@ -17822,7 +19326,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0106",
@@ -17914,7 +19427,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0109",
@@ -17975,7 +19497,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0113",
@@ -18036,7 +19567,16 @@
         "May-26": 0
       },
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0116",
@@ -18182,7 +19722,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0117",
@@ -18237,7 +19786,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0118",
@@ -18298,7 +19856,16 @@
         "May-26": 0
       },
       "isEngineering": true,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0123",
@@ -18353,7 +19920,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     },
     {
       "employeeId": "B5G0124",
@@ -18408,7 +19984,16 @@
       "monthlyTimeline": {},
       "monthlyHours": {},
       "isEngineering": false,
-      "isActive": false
+      "isActive": false,
+      "allocations": [
+        {
+          "account": "Bench",
+          "projectAssignment": "Bench / Unassigned",
+          "billingStatus": "Bench",
+          "allocationPct": 100
+        }
+      ],
+      "totalAllocatedPct": 100
     }
   ],
   "engineeringTeam": [
@@ -27425,7 +29010,9 @@
           "budgetHours": null,
           "comments": ""
         }
-      ]
+      ],
+      "remarks": "",
+      "notes": ""
     },
     {
       "id": "PROJ-002",

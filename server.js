@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
-const { filterEngineers, computeDashboardStats } = require('./stats-helper');
+const { normalizeEmployeeAllocations, filterEngineers, computeDashboardStats } = require('./stats-helper');
 
 const PORT = 3000;
 const DATA_FILE = path.join(__dirname, 'data', 'app-data.json');
@@ -191,6 +191,66 @@ function recalculateStats(data) {
   const activeEngineers = data.employees.filter(e => e.isActive && e.isEngineering);
   data.stats = computeDashboardStats(activeEngineers, data.months || [], data.projects || []);
   return data.stats;
+}
+
+function roundCapPct(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function resolveEmployeeAllocationsPayload(body, existing = null) {
+  let allocations = [];
+
+  if (Array.isArray(body.allocations) && body.allocations.length > 0) {
+    for (const raw of body.allocations) {
+      const account = String(raw.account || '').trim() || 'Bench';
+      const projectAssignment = String(raw.projectAssignment || '').trim() ||
+        (account.toLowerCase() === 'bench' ? 'Bench / Unassigned' : account);
+      const billingStatus = String(raw.billingStatus || (account.toLowerCase() === 'bench' ? 'Bench' : 'Billed')).trim();
+      const pct = roundCapPct(Number(raw.allocationPct));
+
+      if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
+        return { error: `Each project allocation capacity % must be between 1 and 100 (received ${raw.allocationPct}).` };
+      }
+      allocations.push({ account, projectAssignment, billingStatus, allocationPct: pct });
+    }
+  } else if (existing && body.account === undefined && body.projectAssignment === undefined && body.billingStatus === undefined) {
+    allocations = normalizeEmployeeAllocations(existing);
+  } else {
+    const account = String(body.account !== undefined ? body.account : (existing?.account || 'Bench')).trim() || 'Bench';
+    const projectAssignment = String(body.projectAssignment !== undefined ? body.projectAssignment : (existing?.projectAssignment || 'Bench / Unassigned')).trim() || 'Bench / Unassigned';
+    const billingStatus = String(body.billingStatus !== undefined ? body.billingStatus : (existing?.billingStatus || 'Bench')).trim() || 'Bench';
+    const pct = body.allocationPct !== undefined ? roundCapPct(Number(body.allocationPct)) : 100;
+    if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
+      return { error: `Allocation capacity % must be between 1 and 100.` };
+    }
+    allocations = [{ account, projectAssignment, billingStatus, allocationPct: pct }];
+  }
+
+  const totalAllocatedPct = roundCapPct(allocations.reduce((s, a) => s + a.allocationPct, 0));
+  if (totalAllocatedPct > 100) {
+    return { error: `Total project allocation cannot exceed 100% (currently ${totalAllocatedPct}%).` };
+  }
+
+  const primary = [...allocations].sort((a, b) => b.allocationPct - a.allocationPct)[0];
+  const uniqueAccounts = [...new Set(allocations.map(a => a.account).filter(Boolean))];
+  const summaryAccount = allocations.length === 1 ? primary.account : (uniqueAccounts.join(', ') || primary.account);
+  const summaryProject = allocations.length === 1
+    ? primary.projectAssignment
+    : allocations.map(a => `${a.projectAssignment} (${a.allocationPct}%)`).join(' + ');
+
+  const statusesLower = allocations.map(a => (a.billingStatus || '').toLowerCase());
+  let summaryBilling = primary.billingStatus;
+  if (statusesLower.includes('billed')) summaryBilling = 'Billed';
+  else if (statusesLower.includes('mapped')) summaryBilling = 'Mapped';
+  else if (statusesLower.includes('leadership')) summaryBilling = 'Leadership';
+
+  return {
+    allocations,
+    totalAllocatedPct,
+    account: summaryAccount,
+    projectAssignment: summaryProject,
+    billingStatus: summaryBilling
+  };
 }
 
 function serveStatic(res, filePath) {
@@ -439,7 +499,12 @@ const server = http.createServer(async (req, res) => {
       else if (practiceShort === 'BA') practice = 'Business Analysis';
       else if (practiceShort === 'Leadership') practice = 'Salesforce Practice Leadership';
 
-      const billingStatus = body.billingStatus || 'Bench';
+      const resolvedAlloc = resolveEmployeeAllocationsPayload(body);
+      if (resolvedAlloc.error) {
+        return sendJSON(res, 400, { error: resolvedAlloc.error });
+      }
+
+      const billingStatus = resolvedAlloc.billingStatus;
       const workplace = body.workplace || (body.location === 'USA' ? 'Onsite' : 'Offshore');
       const locCity = body.location || (workplace === 'Onsite' ? 'USA' : 'Hyderabad');
       const rawLoc = workplace === 'Onsite' ? 'USA Onsite (Client Locations)' : `${locCity} Delivery Center (Offshore)`;
@@ -493,10 +558,12 @@ const server = http.createServer(async (req, res) => {
         workplace,
         location: locCity,
         rawLocation: rawLoc,
-        account: (body.account || '').trim(),
-        projectAssignment: (body.projectAssignment || 'Unassigned').trim(),
+        account: resolvedAlloc.account,
+        projectAssignment: resolvedAlloc.projectAssignment,
         billingStatus,
         rawBillingStatus: billingStatus,
+        allocations: resolvedAlloc.allocations,
+        totalAllocatedPct: resolvedAlloc.totalAllocatedPct,
         empType: body.empType || 'FTE',
         contractType: body.contractType || 'SOW',
         startDate: body.startDate || '',
@@ -606,6 +673,11 @@ const server = http.createServer(async (req, res) => {
         return { name: c, track };
       });
 
+      const resolvedAlloc = resolveEmployeeAllocationsPayload(body, existing);
+      if (resolvedAlloc.error) {
+        return sendJSON(res, 400, { error: resolvedAlloc.error });
+      }
+
       const rawStatus = body.status !== undefined ? body.status : (existing.status || 'Active');
       const isActive = rawStatus.toLowerCase() === 'active';
 
@@ -613,6 +685,12 @@ const server = http.createServer(async (req, res) => {
         ...existing,
         ...body,
         employeeId: existing.employeeId, // preserve ID
+        account: resolvedAlloc.account,
+        projectAssignment: resolvedAlloc.projectAssignment,
+        billingStatus: resolvedAlloc.billingStatus,
+        rawBillingStatus: resolvedAlloc.billingStatus,
+        allocations: resolvedAlloc.allocations,
+        totalAllocatedPct: resolvedAlloc.totalAllocatedPct,
         status: rawStatus,
         isActive,
         practice,
@@ -656,7 +734,7 @@ const server = http.createServer(async (req, res) => {
       const changes = [];
       const trackedFields = [
         'firstName', 'lastName', 'designation', 'practiceShort', 'status',
-        'location', 'workplace', 'account', 'projectAssignment', 'billingStatus',
+        'location', 'workplace', 'account', 'projectAssignment', 'billingStatus', 'totalAllocatedPct',
         'b5gDOJ', 'dor', 'overallExp', 'reportingTo', 'plcAccess', 'mappingComments', 'notes'
       ];
       trackedFields.forEach(f => {
@@ -666,6 +744,15 @@ const server = http.createServer(async (req, res) => {
           changes.push({ field: f, oldValue: oldVal, newValue: newVal });
         }
       });
+      const formatAllocList = list => (Array.isArray(list) ? list : [])
+        .map(a => `${a.account} > ${a.projectAssignment} (${a.allocationPct}% ${a.billingStatus})`).join('; ');
+      if (JSON.stringify(existing.allocations || []) !== JSON.stringify(updated.allocations || [])) {
+        changes.push({
+          field: 'allocations',
+          oldValue: formatAllocList(existing.allocations),
+          newValue: formatAllocList(updated.allocations)
+        });
+      }
       if (body.certifications !== undefined && JSON.stringify(existing.certifications || []) !== JSON.stringify(updated.certifications || [])) {
         changes.push({ field: 'certifications', oldValue: (existing.certifications || []).join(', '), newValue: (updated.certifications || []).join(', ') });
       }

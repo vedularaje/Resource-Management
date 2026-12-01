@@ -392,6 +392,89 @@ function isLeadershipMember(eng) {
   return practiceShort === 'leadership' || billingStatus === 'leadership' || practice.includes('leadership');
 }
 
+function roundCap(val) {
+  return Math.round((Number(val) || 0) * 100) / 100;
+}
+
+function fmtCap(val) {
+  const r = roundCap(val);
+  return Number.isInteger(r) ? String(r) : String(r);
+}
+
+function resolveAccountProjectPair(rawAcc, rawProj) {
+  let account = (rawAcc || '').trim();
+  const project = (rawProj || 'Bench / Unassigned').replace(/\r?\n/g, ' ').trim();
+  if (account && account.toLowerCase().includes('blue5green')) account = 'Blue Gamma';
+  if (account && project && account !== 'Bench' && project !== 'Bench / Unassigned' && !project.toLowerCase().includes('bench')) {
+    return { account, project };
+  }
+  const pa = project.toLowerCase();
+  if (pa.includes('pgim')) return { account: 'PGIM', project: 'PGIM' };
+  if (pa.includes('axis bank')) return { account: 'Salesforce', project: 'Axis Bank' };
+  if (pa.includes('ajg')) return { account: 'Salesforce', project: 'AJG' };
+  if (pa.includes('centene')) return { account: 'Salesforce', project: 'Centene' };
+  if (pa.includes('veeam')) return { account: 'Salesforce', project: 'Veeam' };
+  if (pa.includes('manulife')) return { account: 'Cognizant', project: 'Manulife - GA' };
+  if (pa.includes('canada life') || pa.includes('canadalife')) return { account: 'Cognizant', project: 'CanadaLife' };
+  if (pa.includes('natixis')) return { account: 'Natixis', project: 'Natixis' };
+  if (pa.includes('cynergy') || pa.includes('cynegry') || pa.includes('zensar')) return { account: 'Zensar', project: 'Cynegry' };
+  if (pa.includes('oregon') || pa.includes('luwa')) return { account: 'Oregon', project: 'Oregon' };
+  if (pa.includes('orthotech')) return { account: 'OrthoTech', project: 'OrthoTech' };
+  if (pa.includes('blue gamma')) return { account: 'Blue Gamma', project: 'Blue Gamma' };
+  if (pa.includes('sf')) return { account: 'Salesforce', project: 'SF' };
+  return { account: account || 'Bench', project };
+}
+
+function getEmployeeAllocations(eng) {
+  if (eng && Array.isArray(eng.allocations) && eng.allocations.length > 0) {
+    return eng.allocations.map(a => ({
+      account: (a.account || eng.account || 'Bench').trim(),
+      projectAssignment: (a.projectAssignment || eng.projectAssignment || 'Bench / Unassigned').trim(),
+      billingStatus: (a.billingStatus || eng.billingStatus || 'Bench').trim(),
+      allocationPct: Number.isFinite(Number(a.allocationPct)) && Number(a.allocationPct) > 0 ? roundCap(a.allocationPct) : 100
+    }));
+  }
+  return [{
+    account: (eng?.account || 'Bench').trim(),
+    projectAssignment: (eng?.projectAssignment || 'Bench / Unassigned').trim(),
+    billingStatus: (eng?.billingStatus || 'Bench').trim(),
+    allocationPct: 100
+  }];
+}
+
+function renderAllocationsCellHtml(eng) {
+  const allocs = getEmployeeAllocations(eng);
+  const totalPct = roundCap(allocs.reduce((s, a) => s + a.allocationPct, 0));
+  const remPct = Math.max(0, roundCap(100 - totalPct));
+
+  if (allocs.length === 1 && remPct === 0) {
+    const a = allocs[0];
+    const label = a.projectAssignment || 'Bench / Unassigned';
+    const shortLabel = label.length > 22 ? `${label.slice(0, 22)}...` : label;
+    return `
+      <div class="alloc-table-stack" title="${escapeHTML(`${a.account} > ${label} (${a.allocationPct}% ${a.billingStatus})`)}">
+        <span class="project-pill">${escapeHTML(shortLabel)}</span>
+        <span class="alloc-pct-tag">${fmtCap(a.allocationPct)}%</span>
+      </div>
+    `;
+  }
+
+  const pills = allocs.map(a => {
+    const shortProj = a.projectAssignment.length > 16 ? `${a.projectAssignment.slice(0, 16)}...` : a.projectAssignment;
+    return `
+      <span class="project-pill" title="${escapeHTML(`${a.account} > ${a.projectAssignment} (${a.allocationPct}% ${a.billingStatus})`)}">
+        ${escapeHTML(shortProj)} <strong>(${fmtCap(a.allocationPct)}%)</strong>
+      </span>
+    `;
+  });
+
+  if (remPct > 0 && !isLeadershipMember(eng)) {
+    pills.push(`<span class="badge badge-bench" title="Unallocated Bench Capacity">Bench (${fmtCap(remPct)}%)</span>`);
+  }
+
+  return `<div class="alloc-table-stack">${pills.join('')}</div>`;
+}
+
 function updateNavCounters() {
   const empCountEl = document.getElementById('navEmployeeCount');
   const projCountEl = document.getElementById('navProjectCount');
@@ -434,11 +517,11 @@ function renderDashboardKPIs(stats) {
   setEl('kpiHeadcountSub', `${stats.deliveryCount} Delivery${leadText}`);
 
   setEl('kpiUtilizationRate', `${stats.utilizationRate}%`);
-  setEl('kpiBilledCount', stats.billedCount);
+  setEl('kpiBilledCount', fmtCap(stats.billedCount));
   setEl('kpiDeliveryCountSub', stats.deliveryCount);
 
   setEl('kpiEffectiveRate', `${stats.effectiveUtilizationRate}%`);
-  setEl('kpiMappedCount', stats.mappedCount);
+  setEl('kpiMappedCount', fmtCap(stats.mappedCount));
 
   setEl('kpiMixRatio', `${stats.onsiteCount} / ${stats.offshoreCount}`);
   setEl('kpiOnsitePct', `${stats.onsitePct}%`);
@@ -452,7 +535,7 @@ function renderDashboardKPIs(stats) {
 
   // Prompt bar counts reflect full overview totals
   if (!state.currentDrill.isDrilledDown) {
-    setEl('promptBenchCount', stats.benchCount || 0);
+    setEl('promptBenchCount', fmtCap(stats.benchCount || 0));
     setEl('promptAllCount', stats.totalActiveEngineers || state.employees.length);
   }
 }
@@ -558,22 +641,38 @@ function renderAccountFteChart(stats) {
       : state.employees;
 
     pool.forEach(e => {
-      let acc = e.account || 'Bench';
-      if (acc.toLowerCase().includes('blue5green')) acc = 'Blue Gamma';
-      if (!accMap[acc]) accMap[acc] = { account: acc, fte: 0, consultant: 0, total: 0 };
       const isCons = (e.empType || '').toLowerCase().includes('consultant');
-      if (isCons) accMap[acc].consultant++;
-      else accMap[acc].fte++;
-      accMap[acc].total++;
+      const allocs = getEmployeeAllocations(e);
+      let empSumPct = 0;
+
+      allocs.forEach(a => {
+        empSumPct += a.allocationPct;
+        const w = roundCap(a.allocationPct / 100);
+        let acc = a.account || 'Bench';
+        if (acc.toLowerCase().includes('blue5green')) acc = 'Blue Gamma';
+        if (!accMap[acc]) accMap[acc] = { account: acc, fte: 0, consultant: 0, total: 0 };
+        if (isCons) accMap[acc].consultant = roundCap(accMap[acc].consultant + w);
+        else accMap[acc].fte = roundCap(accMap[acc].fte + w);
+        accMap[acc].total = roundCap(accMap[acc].total + w);
+      });
+
+      const remPct = Math.max(0, roundCap(100 - empSumPct));
+      if (remPct > 0 && !isLeadershipMember(e)) {
+        const wBench = roundCap(remPct / 100);
+        if (!accMap['Bench']) accMap['Bench'] = { account: 'Bench', fte: 0, consultant: 0, total: 0 };
+        if (isCons) accMap['Bench'].consultant = roundCap(accMap['Bench'].consultant + wBench);
+        else accMap['Bench'].fte = roundCap(accMap['Bench'].fte + wBench);
+        accMap['Bench'].total = roundCap(accMap['Bench'].total + wBench);
+      }
     });
   }
 
   // Sort accounts by total descending
   const items = Object.values(accMap).filter(a => a.total > 0).sort((a, b) => b.total - a.total);
   
-  const totalFte = items.reduce((sum, it) => sum + (it.fte || 0), 0);
-  const totalConsultants = items.reduce((sum, it) => sum + (it.consultant || 0), 0);
-  const grandTotal = totalFte + totalConsultants;
+  const totalFte = roundCap(items.reduce((sum, it) => sum + (it.fte || 0), 0));
+  const totalConsultants = roundCap(items.reduce((sum, it) => sum + (it.consultant || 0), 0));
+  const grandTotal = fmtCap(totalFte + totalConsultants);
 
   if (badge) {
     badge.textContent = `${grandTotal} Mapped`;
@@ -845,9 +944,9 @@ function renderBillingDonutChart(stats) {
   if (badgeEl) badgeEl.textContent = `${stats.utilizationRate}% Billed`;
 
   const series = [
-    { key: 'Billed', label: 'Billed', val: stats.billedCount || 0, color: '#10b981' },
-    { key: 'Bench', label: 'Bench', val: stats.benchCount || 0, color: '#ef4444' },
-    { key: 'Mapped', label: 'Mapped', val: stats.mappedCount || 0, color: '#8b5cf6' }
+    { key: 'Billed', label: 'Billed', val: roundCap(stats.billedCount || 0), color: '#10b981' },
+    { key: 'Bench', label: 'Bench', val: roundCap(stats.benchCount || 0), color: '#ef4444' },
+    { key: 'Mapped', label: 'Mapped', val: roundCap(stats.mappedCount || 0), color: '#8b5cf6' }
   ];
 
   if (legendEl) {
@@ -856,7 +955,7 @@ function renderBillingDonutChart(stats) {
       return `
         <div class="donut-legend-row ${isActive ? 'active' : ''}" onclick="drillByBilling('${s.key}')" title="Click to view ${s.label}">
           <span><span class="donut-legend-dot" style="background:${s.color};"></span>${s.label}</span>
-          <strong>${s.val}</strong>
+          <strong>${fmtCap(s.val)}</strong>
         </div>
       `;
     }).join('');
@@ -1076,11 +1175,7 @@ function renderRosterTable(engineers) {
         <td><span class="badge badge-delivery">${escapeHTML(eng.practiceShort)}</span></td>
         <td><span style="font-weight: 500;">${escapeHTML(eng.designation)}</span></td>
         <td>${workplaceBadge}</td>
-        <td>
-          <span class="project-pill" title="${escapeHTML(eng.projectAssignment)}">
-            ${escapeHTML(eng.projectAssignment.length > 24 ? eng.projectAssignment.slice(0, 24) + '...' : eng.projectAssignment)}
-          </span>
-        </td>
+        <td>${renderAllocationsCellHtml(eng)}</td>
         <td><span class="badge ${billingBadgeClass}">${escapeHTML(eng.billingStatus)}</span></td>
         <td>${certBadge}</td>
         <td style="text-align: right;">
@@ -1111,6 +1206,11 @@ function filterRosterTable() {
     (e.fullName && e.fullName.toLowerCase().includes(query)) ||
     (e.employeeId && e.employeeId.toLowerCase().includes(query)) ||
     (e.projectAssignment && e.projectAssignment.toLowerCase().includes(query)) ||
+    (e.account && e.account.toLowerCase().includes(query)) ||
+    getEmployeeAllocations(e).some(a =>
+      a.account.toLowerCase().includes(query) ||
+      a.projectAssignment.toLowerCase().includes(query)
+    ) ||
     (e.location && e.location.toLowerCase().includes(query)) ||
     (e.practice && e.practice.toLowerCase().includes(query)) ||
     (e.keySkills && e.keySkills.toLowerCase().includes(query))
@@ -1317,6 +1417,205 @@ function onModalAccountChange(acc) {
   else if (a === 'luwa') projSelect.value = 'LUWA';
   else if (a === 'blue gamma') projSelect.value = 'Blue Gamma';
   else if (a === 'bench') projSelect.value = 'Bench / Unassigned';
+}
+
+/* ================= MULTI-PROJECT ALLOCATIONS MODAL CONTROLLER ================= */
+
+let modalAllocations = [];
+
+function getDefaultProjectForAccount(acc) {
+  const a = (acc || '').trim().toLowerCase();
+  if (a === 'pgim') return 'PGIM';
+  if (a === 'zensar') return 'Cynegry';
+  if (a === 'natixis') return 'Natixis';
+  if (a === 'canadalife' || a === 'canada life') return 'CanadaLife';
+  if (a === 'centene') return 'Centene';
+  if (a === 'oregon') return 'Oregon';
+  if (a === 'orthotech') return 'OrthoTech';
+  if (a === 'luwa') return 'LUWA';
+  if (a === 'blue gamma') return 'Blue Gamma';
+  if (a === 'bench') return 'Bench / Unassigned';
+  const match = (state.projects || []).find(p => (p.account || '').trim().toLowerCase() === a);
+  return match ? match.projectName : '';
+}
+
+function getAllocationSelectOptions(selectId, extraValues = []) {
+  const baseEl = document.getElementById(selectId);
+  const seen = new Set();
+  const options = [];
+  const pushOpt = (val, text) => {
+    const clean = (val || '').trim();
+    if (!clean || seen.has(clean.toLowerCase())) return;
+    seen.add(clean.toLowerCase());
+    options.push({ value: clean, label: (text || clean).trim() });
+  };
+
+  if (baseEl) {
+    Array.from(baseEl.options).forEach(o => pushOpt(o.value, o.textContent));
+  }
+  if (selectId === 'empAccount') {
+    (state.projects || []).forEach(p => pushOpt(p.account, p.account));
+  } else if (selectId === 'empProjectAssignment') {
+    (state.projects || []).forEach(p => pushOpt(p.projectName, p.projectName));
+  }
+  (extraValues || []).forEach(v => pushOpt(v, v));
+  return options;
+}
+
+function updateModalAllocationSummaryAndSync() {
+  const totalPct = roundCap(modalAllocations.reduce((s, a) => s + (Number(a.allocationPct) || 0), 0));
+  const benchPct = Math.max(0, roundCap(100 - totalPct));
+
+  const totalBadge = document.getElementById('empAllocTotalBadge');
+  const benchBadge = document.getElementById('empAllocBenchBadge');
+  if (totalBadge) {
+    totalBadge.textContent = `Allocated: ${fmtCap(totalPct)}%`;
+    totalBadge.classList.toggle('is-over', totalPct > 100);
+    totalBadge.classList.toggle('is-partial', totalPct > 0 && totalPct < 100);
+  }
+  if (benchBadge) {
+    benchBadge.textContent = `Bench: ${fmtCap(benchPct)}%`;
+    benchBadge.classList.toggle('has-bench', benchPct > 0);
+  }
+
+  if (modalAllocations.length > 0) {
+    const primary = [...modalAllocations].sort((a, b) => (Number(b.allocationPct) || 0) - (Number(a.allocationPct) || 0))[0];
+    const accEl = document.getElementById('empAccount');
+    const projEl = document.getElementById('empProjectAssignment');
+    const billEl = document.getElementById('empBillingStatus');
+    const syncHiddenSelect = (el, val) => {
+      if (!el || !val) return;
+      const matched = Array.from(el.options).some(o => o.value.toLowerCase() === val.toLowerCase());
+      if (!matched) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        el.appendChild(opt);
+      }
+      el.value = val;
+    };
+    syncHiddenSelect(accEl, primary.account);
+    syncHiddenSelect(projEl, primary.projectAssignment);
+    syncHiddenSelect(billEl, primary.billingStatus);
+  }
+}
+
+function renderModalAllocationRows() {
+  const container = document.getElementById('empAllocationsContainer');
+  if (!container) return;
+
+  if (!Array.isArray(modalAllocations) || modalAllocations.length === 0) {
+    modalAllocations = [{ account: 'Bench', projectAssignment: 'Bench / Unassigned', billingStatus: 'Bench', allocationPct: 100 }];
+  }
+
+  const accOpts = getAllocationSelectOptions('empAccount', modalAllocations.map(a => a.account));
+  const projOpts = getAllocationSelectOptions('empProjectAssignment', modalAllocations.map(a => a.projectAssignment));
+  const billingOpts = ['Billed', 'Mapped', 'Bench', 'Leadership'];
+
+  container.innerHTML = modalAllocations.map((row, idx) => {
+    const accHtml = accOpts.map(o => `<option value="${escapeHTML(o.value)}" ${o.value.toLowerCase() === (row.account || '').toLowerCase() ? 'selected' : ''}>${escapeHTML(o.label)}</option>`).join('');
+    const projHtml = projOpts.map(o => `<option value="${escapeHTML(o.value)}" ${o.value.toLowerCase() === (row.projectAssignment || '').toLowerCase() ? 'selected' : ''}>${escapeHTML(o.label)}</option>`).join('');
+    const billHtml = billingOpts.map(b => `<option value="${b}" ${b.toLowerCase() === (row.billingStatus || '').toLowerCase() ? 'selected' : ''}>${b === 'Mapped' ? 'Mapped (Pipeline)' : b === 'Bench' ? 'Bench / Available' : b}</option>`).join('');
+
+    return `
+      <div class="alloc-row" data-alloc-idx="${idx}">
+        <select class="alloc-account-select" aria-label="Account" onchange="onAllocationFieldChange(${idx}, 'account', this.value)">
+          ${accHtml}
+        </select>
+        <select class="alloc-project-select" aria-label="Project" onchange="onAllocationFieldChange(${idx}, 'projectAssignment', this.value)">
+          ${projHtml}
+        </select>
+        <select class="alloc-billing-select" aria-label="Billing Status" onchange="onAllocationFieldChange(${idx}, 'billingStatus', this.value)">
+          ${billHtml}
+        </select>
+        <div class="alloc-row-pct-wrap">
+          <input type="number" class="alloc-pct-input" min="1" max="100" step="any" value="${row.allocationPct}" aria-label="Capacity percentage" oninput="onAllocationFieldChange(${idx}, 'allocationPct', this.value)">
+          <span class="alloc-row-pct-suffix">%</span>
+        </div>
+        <button type="button" class="alloc-remove-btn" onclick="removeAllocationRow(${idx})" ${modalAllocations.length <= 1 ? 'disabled' : ''} title="Remove allocation">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  updateModalAllocationSummaryAndSync();
+  applyRolePermissionsToAllocationRows();
+}
+
+function addAllocationRow() {
+  const currentTotal = roundCap(modalAllocations.reduce((s, a) => s + (Number(a.allocationPct) || 0), 0));
+  const remaining = Math.max(0, roundCap(100 - currentTotal));
+  const defaultPct = remaining > 0 ? remaining : 50;
+  const lastAcc = modalAllocations.length > 0 ? modalAllocations[modalAllocations.length - 1].account : 'Bench';
+  const defaultAcc = lastAcc && lastAcc !== 'Bench' ? lastAcc : 'PGIM';
+  const defaultProj = getDefaultProjectForAccount(defaultAcc) || defaultAcc;
+
+  modalAllocations.push({
+    account: defaultAcc,
+    projectAssignment: defaultProj,
+    billingStatus: defaultAcc === 'Bench' ? 'Bench' : 'Billed',
+    allocationPct: defaultPct
+  });
+  setModalDirty('addEmployeeModal', true);
+  renderModalAllocationRows();
+}
+
+function removeAllocationRow(idx) {
+  if (modalAllocations.length <= 1) return;
+  modalAllocations.splice(idx, 1);
+  setModalDirty('addEmployeeModal', true);
+  renderModalAllocationRows();
+}
+
+function onAllocationFieldChange(idx, field, val) {
+  const row = modalAllocations[idx];
+  if (!row) return;
+
+  if (field === 'allocationPct') {
+    const num = Number(val);
+    row.allocationPct = Number.isFinite(num) ? num : 0;
+    updateModalAllocationSummaryAndSync();
+  } else if (field === 'account') {
+    const prevDefault = getDefaultProjectForAccount(row.account);
+    row.account = val;
+    const suggestedProj = getDefaultProjectForAccount(val);
+    if (suggestedProj && (!row.projectAssignment || row.projectAssignment === prevDefault || row.projectAssignment === 'Bench / Unassigned')) {
+      row.projectAssignment = suggestedProj;
+      const projSelect = document.querySelector(`.alloc-row[data-alloc-idx="${idx}"] .alloc-project-select`);
+      if (projSelect) projSelect.value = suggestedProj;
+    }
+    if (val === 'Bench') {
+      row.billingStatus = 'Bench';
+      const billSelect = document.querySelector(`.alloc-row[data-alloc-idx="${idx}"] .alloc-billing-select`);
+      if (billSelect) billSelect.value = 'Bench';
+    }
+    updateModalAllocationSummaryAndSync();
+  } else {
+    row[field] = val;
+    updateModalAllocationSummaryAndSync();
+  }
+  setModalDirty('addEmployeeModal', true);
+}
+
+function applyRolePermissionsToAllocationRows() {
+  const role = state.currentRole;
+  const isSuper = role === 'Admin';
+  const canDelivery = isSuper || role === 'Delivery' || role === 'Operations';
+  const canFinance = isSuper || role === 'Finance';
+
+  document.querySelectorAll('#empAllocationsContainer .alloc-account-select, #empAllocationsContainer .alloc-project-select')
+    .forEach(el => { el.disabled = !canDelivery; });
+  document.querySelectorAll('#empAllocationsContainer .alloc-billing-select')
+    .forEach(el => { el.disabled = !canFinance; });
+  document.querySelectorAll('#empAllocationsContainer .alloc-pct-input')
+    .forEach(el => { el.disabled = !(canDelivery || canFinance); });
+
+  const btnAdd = document.getElementById('btnAddAllocationRow');
+  if (btnAdd) btnAdd.disabled = !canDelivery;
+  document.querySelectorAll('#empAllocationsContainer .alloc-remove-btn').forEach(btn => {
+    btn.disabled = !canDelivery || modalAllocations.length <= 1;
+  });
 }
 
 function onPracticeSelectChange(practice) {
@@ -1542,6 +1841,10 @@ function openAddEmployeeModal() {
   const plc = document.getElementById('empPLCAccess');
   if (plc) plc.value = 'Y';
 
+  // Initialize Multi-Project Allocation row for new employee
+  modalAllocations = [{ account: 'Bench', projectAssignment: 'Bench / Unassigned', billingStatus: 'Bench', allocationPct: 100 }];
+  renderModalAllocationRows();
+
   // Clear and initialize cert multi-select
   selectedCertNames.clear();
   syncCertSelectionsToUI();
@@ -1619,10 +1922,9 @@ function openEditEmployeeModal(empId) {
   setVal('empTeam', eng.team || eng.practiceShort || 'Dev');
   setVal('empReportingTo', eng.reportingTo || 'Balaji G');
 
-  // Section 2: Workplace, Account & Project Allocation
-  setVal('empAccount', eng.account || 'Bench');
-  setVal('empProjectAssignment', eng.projectAssignment || 'Bench / Unassigned');
-  setVal('empBillingStatus', eng.billingStatus || 'Billed');
+  // Section 2: Workplace, Account & Multi-Project Allocations
+  modalAllocations = getEmployeeAllocations(eng).map(a => ({ ...a }));
+  renderModalAllocationRows();
   setVal('empWorkplace', eng.workplace || (eng.location === 'USA' ? 'Onsite' : 'Offshore'));
 
   const locSelect = document.getElementById('empLocation');
@@ -1701,6 +2003,7 @@ function closeAddEmployeeModal(force = false) {
   closeCertDropdown();
   selectedCertNames.clear();
   syncCertSelectionsToUI();
+  modalAllocations = [];
 
   state.editingEmpId = null;
   const idInput = document.getElementById('empIdInput');
@@ -1719,6 +2022,26 @@ function closeAddEmployeeModal(force = false) {
 
 async function handleEmployeeSubmit(event) {
   event.preventDefault();
+
+  const cleanedAllocs = modalAllocations.map(a => ({
+    account: (a.account || 'Bench').trim(),
+    projectAssignment: (a.projectAssignment || 'Bench / Unassigned').trim(),
+    billingStatus: (a.billingStatus || 'Bench').trim(),
+    allocationPct: roundCap(Number(a.allocationPct))
+  }));
+
+  if (cleanedAllocs.some(a => !Number.isFinite(a.allocationPct) || a.allocationPct <= 0 || a.allocationPct > 100)) {
+    showToast('Each project allocation capacity % must be between 1 and 100.', 'error');
+    return;
+  }
+
+  const totalPct = roundCap(cleanedAllocs.reduce((s, a) => s + a.allocationPct, 0));
+  if (totalPct > 100) {
+    showToast(`Total project capacity cannot exceed 100% (currently ${fmtCap(totalPct)}%).`, 'error');
+    return;
+  }
+
+  updateModalAllocationSummaryAndSync();
 
   const isEdit = !!state.editingEmpId;
   const btnSave = document.getElementById('btnSaveEmployee');
@@ -1746,6 +2069,8 @@ async function handleEmployeeSubmit(event) {
     account: getV('empAccount'),
     projectAssignment: getV('empProjectAssignment') || 'Bench / Unassigned',
     billingStatus: document.getElementById('empBillingStatus')?.value || 'Bench',
+    allocations: cleanedAllocs,
+    totalAllocatedPct: totalPct,
     workplace: document.getElementById('empWorkplace')?.value || 'Offshore',
     location: document.getElementById('empLocation')?.value || 'Hyderabad',
     empType: document.getElementById('empType')?.value || 'FTE',
@@ -1903,6 +2228,38 @@ function openResourceDetail(empId) {
       `;
     }
 
+    const detailAllocs = getEmployeeAllocations(eng);
+    const totalAllocPct = roundCap(detailAllocs.reduce((s, a) => s + a.allocationPct, 0));
+    const remBenchPct = Math.max(0, roundCap(100 - totalAllocPct));
+    const allocBreakdownHtml = `
+      <div class="detail-section-title" style="margin-top: 16px;">
+        <i class="fas fa-diagram-project text-primary"></i>
+        Project Allocations &amp; Utilization (${fmtCap(totalAllocPct)}% Allocated${remBenchPct > 0 && !isLeadershipMember(eng) ? ` • ${fmtCap(remBenchPct)}% Bench` : ''})
+      </div>
+      <div class="detail-alloc-list">
+        ${detailAllocs.map(a => `
+          <div class="detail-alloc-item">
+            <div>
+              <strong>${escapeHTML(a.account)}</strong> &rsaquo; ${escapeHTML(a.projectAssignment)}
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge ${getBillingBadgeClass(a.billingStatus)}">${escapeHTML(a.billingStatus)}</span>
+              <span class="alloc-pct-tag">${fmtCap(a.allocationPct)}%</span>
+            </div>
+          </div>
+        `).join('')}
+        ${remBenchPct > 0 && !isLeadershipMember(eng) ? `
+          <div class="detail-alloc-item" style="background:#fef2f2; border-color:#fecaca;">
+            <div><strong>Bench</strong> &rsaquo; Unallocated Capacity</div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge badge-bench">Bench</span>
+              <span class="alloc-pct-tag" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5;">${fmtCap(remBenchPct)}%</span>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
     body.innerHTML = `
       <div class="detail-grid-2">
         <div class="detail-row">Employee ID: <strong>${escapeHTML(eng.employeeId)}</strong></div>
@@ -1923,7 +2280,9 @@ function openResourceDetail(empId) {
         ` : ''}
       </div>
 
-      <div class="detail-section-title"><i class="fas fa-award text-warning"></i> Salesforce Certifications (${eng.certCount || 0})</div>
+      ${allocBreakdownHtml}
+
+      <div class="detail-section-title" style="margin-top: 16px;"><i class="fas fa-award text-warning"></i> Salesforce Certifications (${eng.certCount || 0})</div>
       ${certsHtml}
 
       ${timelineHtml}
@@ -1966,6 +2325,7 @@ function applyDirectoryFilters() {
   if (search) {
     list = list.filter(eng => {
       const skillsStr = Array.isArray(eng.keySkills) ? eng.keySkills.join(' ') : (eng.keySkills || '');
+      const allocStr = getEmployeeAllocations(eng).map(a => `${a.account} ${a.projectAssignment} ${a.billingStatus}`).join(' ');
       const searchTarget = [
         eng.fullName || '',
         eng.employeeId || '',
@@ -1974,6 +2334,8 @@ function applyDirectoryFilters() {
         eng.location || '',
         eng.workplace || '',
         eng.projectAssignment || '',
+        eng.account || '',
+        allocStr,
         eng.billingStatus || '',
         eng.designation || '',
         skillsStr
@@ -1985,7 +2347,18 @@ function applyDirectoryFilters() {
   if (practice !== 'All') list = list.filter(e => e.practiceShort === practice);
   if (location !== 'All') list = list.filter(e => e.location === location);
   if (workplace !== 'All') list = list.filter(e => e.workplace === workplace);
-  if (billing !== 'All') list = list.filter(e => e.billingStatus === billing);
+  if (billing !== 'All') {
+    const bLower = billing.toLowerCase();
+    list = list.filter(e => {
+      const allocs = getEmployeeAllocations(e);
+      if (allocs.some(a => a.billingStatus.toLowerCase() === bLower)) return true;
+      if (bLower === 'bench') {
+        const sumPct = roundCap(allocs.reduce((s, a) => s + a.allocationPct, 0));
+        if (sumPct < 100) return true;
+      }
+      return (e.billingStatus || '').toLowerCase() === bLower;
+    });
+  }
 
   const tbody = document.getElementById('directoryTableBody');
   if (!tbody) return;
@@ -2011,7 +2384,7 @@ function applyDirectoryFilters() {
         <td><span class="badge badge-delivery">${escapeHTML(eng.practice)}</span></td>
         <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHTML(eng.location)}</span></td>
         <td>${escapeHTML(eng.overallExp || 'N/A')} Yrs</td>
-        <td><span class="project-pill"><i class="fas fa-cube text-primary"></i> ${escapeHTML(eng.projectAssignment)}</span></td>
+        <td>${renderAllocationsCellHtml(eng)}</td>
         <td><span class="badge ${billingBadgeClass}">${escapeHTML(eng.billingStatus)}</span></td>
         <td>
           ${eng.certCount > 0 ? `<span class="badge badge-active"><i class="fas fa-award"></i> ${eng.certCount}</span>` : '<span class="text-muted">0</span>'}
@@ -2248,34 +2621,50 @@ function renderProjectResourceChart() {
   let totalBench = 0;
 
   deliveryEngs.forEach(e => {
-    const { account, project } = resolveEmployeeProjectAccount(e);
-    const status = (e.billingStatus || '').toLowerCase();
+    const allocs = getEmployeeAllocations(e);
+    let empSumPct = 0;
 
-    if (!projMap[project]) {
-      projMap[project] = { name: project, parentAccount: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
-    }
-    if (!accMap[account]) {
-      accMap[account] = { name: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
-    }
+    const addEntry = (rawAcc, rawProj, billingSt, pct) => {
+      const { account, project } = resolveAccountProjectPair(rawAcc, rawProj);
+      const status = (billingSt || '').toLowerCase();
+      const w = roundCap(pct / 100);
 
-    if (status === 'billed') {
-      projMap[project].billed++;
-      accMap[account].billed++;
-      totalBilled++;
-    } else if (status === 'mapped') {
-      projMap[project].mapped++;
-      accMap[account].mapped++;
-      totalMapped++;
-    } else {
-      projMap[project].bench++;
-      accMap[account].bench++;
-      totalBench++;
-    }
+      if (!projMap[project]) {
+        projMap[project] = { name: project, parentAccount: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
+      }
+      if (!accMap[account]) {
+        accMap[account] = { name: account, billed: 0, mapped: 0, bench: 0, total: 0, people: [] };
+      }
 
-    projMap[project].total++;
-    accMap[account].total++;
-    projMap[project].people.push({ name: e.fullName, status: e.billingStatus });
-    accMap[account].people.push({ name: e.fullName, status: e.billingStatus, project });
+      if (status === 'billed') {
+        projMap[project].billed = roundCap(projMap[project].billed + w);
+        accMap[account].billed = roundCap(accMap[account].billed + w);
+        totalBilled = roundCap(totalBilled + w);
+      } else if (status === 'mapped') {
+        projMap[project].mapped = roundCap(projMap[project].mapped + w);
+        accMap[account].mapped = roundCap(accMap[account].mapped + w);
+        totalMapped = roundCap(totalMapped + w);
+      } else {
+        projMap[project].bench = roundCap(projMap[project].bench + w);
+        accMap[account].bench = roundCap(accMap[account].bench + w);
+        totalBench = roundCap(totalBench + w);
+      }
+
+      projMap[project].total = roundCap(projMap[project].total + w);
+      accMap[account].total = roundCap(accMap[account].total + w);
+      projMap[project].people.push({ name: `${e.fullName} (${fmtCap(pct)}%)`, status: billingSt });
+      accMap[account].people.push({ name: `${e.fullName} (${fmtCap(pct)}%)`, status: billingSt, project });
+    };
+
+    allocs.forEach(a => {
+      empSumPct += a.allocationPct;
+      addEntry(a.account, a.projectAssignment, a.billingStatus, a.allocationPct);
+    });
+
+    const remPct = Math.max(0, roundCap(100 - empSumPct));
+    if (remPct > 0) {
+      addEntry('Bench', 'Bench / Unassigned', 'Bench', remPct);
+    }
   });
 
   // Active, review and closed projects badge update
@@ -2326,7 +2715,7 @@ function renderProjectResourceChart() {
       labels,
       datasets: [
         {
-          label: `Billed (${totalBilled})`,
+          label: `Billed (${fmtCap(totalBilled)})`,
           data: billedData,
           backgroundColor: '#10b981',
           hoverBackgroundColor: '#059669',
@@ -2335,7 +2724,7 @@ function renderProjectResourceChart() {
           categoryPercentage: 0.8
         },
         {
-          label: `Mapped (${totalMapped})`,
+          label: `Mapped (${fmtCap(totalMapped)})`,
           data: mappedData,
           backgroundColor: '#8b5cf6',
           hoverBackgroundColor: '#7c3aed',
@@ -2344,7 +2733,7 @@ function renderProjectResourceChart() {
           categoryPercentage: 0.8
         },
         {
-          label: `Bench (${totalBench})`,
+          label: `Bench (${fmtCap(totalBench)})`,
           data: benchData,
           backgroundColor: '#f87171',
           hoverBackgroundColor: '#ef4444',
@@ -2409,7 +2798,7 @@ function renderProjectResourceChart() {
               if (!it || !it.people || it.people.length === 0) return '';
               const names = it.people.map(p => p.name).slice(0, 6).join(', ');
               const more = it.people.length > 6 ? ` +${it.people.length - 6} more` : '';
-              return `Team (${it.total}): ${names}${more}`;
+              return `Team (${fmtCap(it.total)} FTE): ${names}${more}`;
             }
           }
         }
@@ -3977,6 +4366,8 @@ function applyRolePermissionsToForm() {
     const el = document.getElementById(id);
     if (el) el.disabled = !canIT;
   });
+
+  applyRolePermissionsToAllocationRows();
 }
 
 /* ==========================================================================
