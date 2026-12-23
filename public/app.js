@@ -1627,8 +1627,9 @@ function getNormalizedRoleFlags() {
 
 function applyRolePermissionsToAllocationRows() {
   const { raw, canDelivery, canFinance } = getNormalizedRoleFlags();
+  const canEditAlloc = canDelivery || canFinance;
   const lockMsg = `Editable by Delivery / Operations / Admin (Signed in as: ${raw || 'Unknown'})`;
-  const billLockMsg = `Billing status is editable by Finance / Admin (Signed in as: ${raw || 'Unknown'})`;
+  const billLockMsg = `Editable by Delivery / Operations / Finance / Admin (Signed in as: ${raw || 'Unknown'})`;
 
   document.querySelectorAll('#empAllocationsContainer .alloc-account-select, #empAllocationsContainer .alloc-project-select')
     .forEach(el => {
@@ -1637,14 +1638,13 @@ function applyRolePermissionsToAllocationRows() {
     });
   document.querySelectorAll('#empAllocationsContainer .alloc-billing-select')
     .forEach(el => {
-      el.disabled = !canFinance;
-      el.title = canFinance ? '' : billLockMsg;
+      el.disabled = !canEditAlloc;
+      el.title = canEditAlloc ? '' : billLockMsg;
     });
   document.querySelectorAll('#empAllocationsContainer .alloc-pct-input')
     .forEach(el => {
-      const editable = canDelivery || canFinance;
-      el.disabled = !editable;
-      el.title = editable ? '' : lockMsg;
+      el.disabled = !canEditAlloc;
+      el.title = canEditAlloc ? '' : lockMsg;
     });
 
   const btnAdd = document.getElementById('btnAddAllocationRow');
@@ -1659,10 +1659,10 @@ function applyRolePermissionsToAllocationRows() {
 
   const hintEl = document.getElementById('empAllocAccessHint');
   if (hintEl) {
-    if (!canDelivery) {
+    if (!canDelivery && !canFinance) {
       hintEl.innerHTML = `<span style="color:#b45309; font-weight:600;"><i class="fas fa-lock"></i> Read-only for <strong>${escapeHTML(raw)}</strong> role — sign in as <strong>Delivery</strong>, <strong>Operations</strong>, or <strong>Admin</strong> to edit project assignments.</span>`;
-    } else if (!canFinance) {
-      hintEl.textContent = 'Assign 1 or more projects across same or different accounts (Max 100% total) • Billing Status managed by Finance / Admin';
+    } else if (!canDelivery && canFinance) {
+      hintEl.textContent = 'Billing Status & Capacity % editable (Finance) • Account & Project mapping managed by Delivery / Operations / Admin';
     } else {
       hintEl.textContent = 'Assign 1 or more projects across same or different accounts (Max 100% total)';
     }
@@ -4409,11 +4409,12 @@ function applyRolePermissionsToForm() {
     if (el) el.disabled = !canOps;
   });
 
-  // Section 4: Finance & Billing
-  const financeFields = ['empBillingStatus', 'empContractType', 'empStartDate', 'empEndDate', 'empCalEndDate', 'empBudgetHours'];
-  financeFields.forEach(id => {
+  // Section 4: SOW Assignment, Billing & Dates (Delivery / Operations / Finance / Admin)
+  const sowBillingFields = ['empBillingStatus', 'empContractType', 'empStartDate', 'empEndDate', 'empCalEndDate', 'empBudgetHours'];
+  const canSowBilling = canDelivery || canFinance;
+  sowBillingFields.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.disabled = !canFinance;
+    if (el) el.disabled = !canSowBilling;
   });
 
   // Section 5: IT Help Desk & Credentials

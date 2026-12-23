@@ -1045,6 +1045,7 @@ const server = http.createServer(async (req, res) => {
       const trackedFields = [
         'firstName', 'lastName', 'designation', 'practiceShort', 'status',
         'location', 'workplace', 'account', 'projectAssignment', 'billingStatus', 'totalAllocatedPct',
+        'contractType', 'startDate', 'endDate', 'calEndDate', 'budgetHours',
         'b5gDOJ', 'dor', 'overallExp', 'reportingTo', 'plcAccess', 'mappingComments', 'notes'
       ];
       trackedFields.forEach(f => {
