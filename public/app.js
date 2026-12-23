@@ -1613,24 +1613,60 @@ function onAllocationFieldChange(idx, field, val) {
   setModalDirty('addEmployeeModal', true);
 }
 
+function getNormalizedRoleFlags() {
+  const raw = (state.currentRole || '').trim();
+  const r = raw.toLowerCase();
+  const isSuper = r === 'admin' || r === 'administrator' || r === 'super admin';
+  const canHR = isSuper || r === 'hr';
+  const canDelivery = isSuper || r === 'delivery' || r === 'delivery lead' || r === 'operations';
+  const canOps = isSuper || r === 'operations' || r === 'hr';
+  const canFinance = isSuper || r === 'finance';
+  const canIT = isSuper || r === 'it help desk' || r === 'hr';
+  return { raw, isSuper, canHR, canDelivery, canOps, canFinance, canIT };
+}
+
 function applyRolePermissionsToAllocationRows() {
-  const role = state.currentRole;
-  const isSuper = role === 'Admin';
-  const canDelivery = isSuper || role === 'Delivery' || role === 'Operations';
-  const canFinance = isSuper || role === 'Finance';
+  const { raw, canDelivery, canFinance } = getNormalizedRoleFlags();
+  const lockMsg = `Editable by Delivery / Operations / Admin (Signed in as: ${raw || 'Unknown'})`;
+  const billLockMsg = `Billing status is editable by Finance / Admin (Signed in as: ${raw || 'Unknown'})`;
 
   document.querySelectorAll('#empAllocationsContainer .alloc-account-select, #empAllocationsContainer .alloc-project-select')
-    .forEach(el => { el.disabled = !canDelivery; });
+    .forEach(el => {
+      el.disabled = !canDelivery;
+      el.title = canDelivery ? '' : lockMsg;
+    });
   document.querySelectorAll('#empAllocationsContainer .alloc-billing-select')
-    .forEach(el => { el.disabled = !canFinance; });
+    .forEach(el => {
+      el.disabled = !canFinance;
+      el.title = canFinance ? '' : billLockMsg;
+    });
   document.querySelectorAll('#empAllocationsContainer .alloc-pct-input')
-    .forEach(el => { el.disabled = !(canDelivery || canFinance); });
+    .forEach(el => {
+      const editable = canDelivery || canFinance;
+      el.disabled = !editable;
+      el.title = editable ? '' : lockMsg;
+    });
 
   const btnAdd = document.getElementById('btnAddAllocationRow');
-  if (btnAdd) btnAdd.disabled = !canDelivery;
+  if (btnAdd) {
+    btnAdd.disabled = !canDelivery;
+    btnAdd.title = canDelivery ? 'Add another project allocation' : lockMsg;
+  }
   document.querySelectorAll('#empAllocationsContainer .alloc-remove-btn').forEach(btn => {
     btn.disabled = !canDelivery || modalAllocations.length <= 1;
+    btn.title = !canDelivery ? lockMsg : 'Remove allocation';
   });
+
+  const hintEl = document.getElementById('empAllocAccessHint');
+  if (hintEl) {
+    if (!canDelivery) {
+      hintEl.innerHTML = `<span style="color:#b45309; font-weight:600;"><i class="fas fa-lock"></i> Read-only for <strong>${escapeHTML(raw)}</strong> role — sign in as <strong>Delivery</strong>, <strong>Operations</strong>, or <strong>Admin</strong> to edit project assignments.</span>`;
+    } else if (!canFinance) {
+      hintEl.textContent = 'Assign 1 or more projects across same or different accounts (Max 100% total) • Billing Status managed by Finance / Admin';
+    } else {
+      hintEl.textContent = 'Assign 1 or more projects across same or different accounts (Max 100% total)';
+    }
+  }
 }
 
 function onPracticeSelectChange(practice) {
@@ -4306,6 +4342,17 @@ function updateRoleUI(role) {
   const roleSelect = document.getElementById('userRoleSelect');
   if (roleSelect) roleSelect.value = role;
 
+  const sidebarRoleTag = document.getElementById('sidebarRoleTag');
+  if (sidebarRoleTag) {
+    sidebarRoleTag.textContent = `${role || 'Delivery'} Team`;
+  }
+
+  const userPillText = document.getElementById('topbarActiveUserText');
+  if (userPillText) {
+    const uName = state.currentUser || 'Portal User';
+    userPillText.textContent = `${uName} (${role || 'Delivery'})`;
+  }
+
   const badge = document.getElementById('topbarRoleBadge');
   if (badge) {
     badge.textContent = role;
@@ -4339,12 +4386,10 @@ function updateRoleUI(role) {
 }
 
 function applyRolePermissionsToForm() {
-  const role = state.currentRole;
-  const isSuper = role === 'Admin';
+  const { raw: role, canHR, canDelivery, canOps, canFinance, canIT } = getNormalizedRoleFlags();
 
   // Section 1: Identity & HR
   const hrFields = ['empFirstName', 'empLastName', 'empTrailheadEmail', 'empEmail', 'empGender', 'empDepartment', 'empDesignation', 'empPractice', 'empTeam', 'empReportingTo', 'empDOJ', 'empDOR', 'empFirstJobDOJ', 'empDOJOld', 'empB5GExp', 'empTotalExp', 'empSource', 'empL1', 'empL2', 'empL3'];
-  const canHR = isSuper || role === 'HR';
   hrFields.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = !canHR;
@@ -4352,7 +4397,6 @@ function applyRolePermissionsToForm() {
 
   // Section 2: Delivery & Project Mapping
   const deliveryFields = ['empAccount', 'empProjectAssignment', 'empNotes', 'empMappingComments'];
-  const canDelivery = isSuper || role === 'Delivery' || role === 'Operations';
   deliveryFields.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = !canDelivery;
@@ -4360,7 +4404,6 @@ function applyRolePermissionsToForm() {
 
   // Section 3: Operations & Workplace
   const opsFields = ['empWorkplace', 'empLocation', 'empType'];
-  const canOps = isSuper || role === 'Operations' || role === 'HR';
   opsFields.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = !canOps;
@@ -4368,7 +4411,6 @@ function applyRolePermissionsToForm() {
 
   // Section 4: Finance & Billing
   const financeFields = ['empBillingStatus', 'empContractType', 'empStartDate', 'empEndDate', 'empCalEndDate', 'empBudgetHours'];
-  const canFinance = isSuper || role === 'Finance';
   financeFields.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = !canFinance;
@@ -4376,7 +4418,6 @@ function applyRolePermissionsToForm() {
 
   // Section 5: IT Help Desk & Credentials
   const itFields = ['empPLCAccess', 'empCycle2324', 'empCycle2425'];
-  const canIT = isSuper || role === 'IT Help Desk' || role === 'HR';
   itFields.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = !canIT;

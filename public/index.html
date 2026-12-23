@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blue5Green | Active Engineering Resource & Utilization Management</title>
-  <link rel="stylesheet" href="/styles.css?v=20261202_v2">
+  <link rel="stylesheet" href="/styles.css?v=20261223_v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -101,7 +101,7 @@
         <div class="brand-logo">B5G</div>
         <div class="brand-info">
           <span class="brand-name">Blue5Green</span>
-          <span class="brand-tag">Delivery Team</span>
+          <span class="brand-tag" id="sidebarRoleTag">Delivery Team</span>
         </div>
       </div>
       <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close sidebar">
@@ -212,6 +212,12 @@
           <i class="fas fa-user-plus"></i>
           <span>Add Employee</span>
         </button>
+
+        <!-- Active Session User & Role Indicator -->
+        <span class="topbar-user-pill" id="topbarActiveUserPill" title="Currently signed-in user and RBAC role">
+          <i class="fas fa-user-shield text-primary"></i>
+          <span id="topbarActiveUserText">Delivery</span>
+        </span>
 
         <!-- Topbar Sign Out Button -->
         <button class="btn btn-outline btn-logout-top" id="btnTopLogout" onclick="handleLogout()" title="Sign Out of Portal">
@@ -1389,11 +1395,11 @@
               <i class="fas fa-briefcase text-primary"></i> 2. Workplace, Account &amp; Project Allocation
             </div>
 
-            <div class="form-group span-full" id="empAllocationsSection">
+            <div class="form-group full-width" id="empAllocationsSection">
               <div class="alloc-header-bar">
                 <div>
                   <label style="margin:0;">Account &amp; Project Allocations <span class="required">*</span></label>
-                  <small class="text-muted" style="display:block; font-size:11px; margin-top:2px;">Assign 1 or more projects across same or different accounts (Max 100% total)</small>
+                  <small class="text-muted" id="empAllocAccessHint" style="display:block; font-size:11px; margin-top:2px;">Assign 1 or more projects across same or different accounts (Max 100% total)</small>
                 </div>
                 <div class="alloc-summary-actions">
                   <span class="badge alloc-pill-total" id="empAllocTotalBadge">Allocated: 100%</span>
@@ -2189,6 +2195,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Scripts -->
-  <script src="/app.js?v=20261202_v2"></script>
+  <script src="/app.js?v=20261223_v1"></script>
 </body>
 </html>
